@@ -1,4 +1,23 @@
-import { attrName, attributes, classTokens, defaultsOf, docs, forElements, isTrue, removeAttribute } from "./util.js";
+import { attrName, attributes, classTokens, defaultsOf, docs, forElements, has, hasSpread, isTrue, removeAttribute } from "./util.js";
+
+// Props a field with a wrapper (a Select, an Input with a section) puts on the wrapper, like its
+// className. Every other prop goes to the field inside, so a class there is not the same as the
+// prop. Mirrors WRAPPER_PROP_KEYS in the library's fieldSections.ts.
+const WRAPPER_PROPS = new Set([
+  "wFull", "wFit", "wAuto", "wScreen",
+  "mobileWFull", "tabletWFull", "desktopWFull",
+  "mobileHide", "tabletHide", "desktopHide",
+  "mobileShow", "tabletShow", "desktopShow",
+  "noShrink",
+]);
+
+/**
+ * Whether the component renders its className on a wrapper around the field.
+ * @param {string} name
+ * @param {import("estree-jsx").JSXOpeningElement} opening
+ */
+const wrapped = (name, opening) =>
+  name === "Select" || (name === "Input" && (has(opening, "startSection") || has(opening, "endSection") || hasSpread(opening)));
 
 /** @type {import("eslint").Rule.RuleModule} */
 export default {
@@ -14,13 +33,25 @@ export default {
     },
   },
   create(context) {
-    return forElements(context, ({ opening, name, comp, info }) => {
+    return forElements(context, ({ opening, element, name, comp, info }) => {
       const { attr, tokens, static: isStatic } = classTokens(opening);
       if (!attr || !tokens.length) return;
       const props = attributes(opening);
       const set = new Set(props.filter(isTrue).map(attrName));
       const present = new Set(props.map(attrName));
-      const defaults = defaultsOf(comp, info);
+      const isDefault = defaultsOf(context, comp, info, element);
+
+      const onWrapper = wrapped(name, opening);
+      // Categories a class with a variant also sets ("hidden dark:block"): the plain class is
+      // its other half and reads better next to it.
+      /** @type {Set<string | undefined>} */
+      const paired = new Set();
+      for (const t of tokens) {
+        if (!t.includes(":") || comp.classes.has(t)) continue;
+        const base = /** @type {string} */ (t.split(":").pop()).replace(/^!/, "");
+        const prop = comp.classes.get(base);
+        if (prop) paired.add(comp.categories.get(prop));
+      }
 
       /** @type {{ cls: string, prop: string, messageId: string, fixable: boolean }[]} */
       const found = [];
@@ -28,10 +59,15 @@ export default {
         const prop = comp.classes.get(cls);
         if (!prop) continue;
         const category = comp.categories.get(prop);
+        if (paired.has(category)) continue;
+        // On a wrapped field the class styles the wrapper, and only some props go there.
+        if (onWrapper && !WRAPPER_PROPS.has(prop)) continue;
         // Another prop of the category is set: the class may override it on purpose, and the
         // prop would conflict with it, so this one is reported without a fix.
         const rival = [...present].some((p) => p !== prop && comp.categories.get(p) === category);
-        const messageId = set.has(prop) ? "alreadySet" : defaults.has(prop) && !rival && !present.has(prop) ? "isDefault" : "useProp";
+        const messageId = set.has(prop) ? "alreadySet" : isDefault(prop) && !rival && !present.has(prop) ? "isDefault" : "useProp";
+        // The field's default width is the field's, not the wrapper's.
+        if (onWrapper && messageId === "isDefault") continue;
         found.push({ cls, prop, messageId, fixable: isStatic && !rival && (set.has(prop) || !present.has(prop)) });
       }
       if (!found.length) return;

@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
  * @property {Set<string>} defaults Props that are on by default.
  * @property {Map<string, string>} categories Prop -> its category (`size`, `appearance`, `items`...).
  * @property {Map<string, string>} classes Tailwind class -> the prop that emits it.
+ * @property {boolean} sizesText Its size prop sets its font size (with padding, gap and radius).
  */
 
 /**
@@ -30,6 +31,7 @@ import { createRequire } from "node:module";
  * @property {string[]} categories The component's categories; their props are in `keys`.
  * @property {string[]} [noClass] Props of those categories that do not emit their class from
  *   `classes` on this component.
+ * @property {true} [text] Its size prop sets its font size: it renders a `--fs` font-size class.
  */
 
 /**
@@ -122,6 +124,22 @@ function classOfProp(node, prop) {
 }
 
 /**
+ * Whether a theme node sets its font size from the size prop: its classes with its defaults
+ * include a `text-(length:--fs...)` class.
+ * @param {ThemeNode} node
+ */
+function sizesText(node) {
+  try {
+    /** @type {Record<string, boolean>} */
+    const on = {};
+    for (const [k, v] of Object.entries(node.defaults ?? {})) if (v === true) on[k] = true;
+    return node.getClasses(on).some((cls) => /(?:^|:)text-\(length:--fs/.test(cls));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Builds the snapshot form of the model from the loaded library module.
  * @param {Record<string, any>} ui
  * @param {string} version
@@ -158,7 +176,10 @@ export function snapshotFromLibrary(ui, version) {
     }
     emitted.set(name, own);
     const defaults = Object.keys(node.defaults ?? {}).filter((k) => node.defaults[k] === true && props.has(k)).sort();
-    components[name] = { theme: found.path, defaults, categories };
+    /** @type {SnapshotComponent} */
+    const entry = { theme: found.path, defaults, categories };
+    if (sizesText(node)) entry.text = true;
+    components[name] = entry;
   }
   const withClass = new Set(Object.values(classes));
   for (const [name, comp] of Object.entries(components)) {
@@ -185,7 +206,7 @@ function modelFromSnapshot(snap, source) {
     /** @type {Map<string, string>} */
     const classes = new Map();
     for (const [cls, prop] of Object.entries(snap.classes)) if (categories.has(prop) && !noClass.has(prop)) classes.set(cls, prop);
-    components.set(name, { theme: c.theme, defaults: new Set(c.defaults), categories, classes });
+    components.set(name, { theme: c.theme, defaults: new Set(c.defaults), categories, classes, sizesText: c.text === true });
   }
   return { version: snap.version, source, components, keys: snap.keys };
 }

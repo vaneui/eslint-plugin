@@ -2,7 +2,7 @@
 
 import { run } from "../helpers.js";
 
-run("no-nested-interactive", "Button, Card, Link, IconButton, NavLink, Text, Row, Badge, Menu, MenuItem, Label, Checkbox", {
+run("no-nested-interactive", "Button, Card, Link, IconButton, NavLink, Text, Row, Badge, Menu, MenuItem, Label, Checkbox, Stack", {
   valid: [
     '<Card href="/x"><Text>x</Text></Card>',
     '<Button href="/docs" tag={NextLink}>Docs</Button>',
@@ -16,6 +16,14 @@ run("no-nested-interactive", "Button, Card, Link, IconButton, NavLink, Text, Row
     "<FooterLink><Button>x</Button></FooterLink>",
     // A label around its control is the normal pattern.
     "<Label row><Checkbox /> Remember me</Label>",
+    // A Button rendered as another element is a label that looks like a button, the usual way
+    // to show a call to action inside a link card.
+    '<Stack href="/pricing"><Text>Pro plan</Text><Button tag="span" filled>Choose</Button></Stack>',
+    '<Card href="/x"><Button tag="div">Open</Button></Card>',
+    // An outer Button rendered as a plain element is not a host.
+    '<Button tag="div"><Link href="/x">x</Link></Button>',
+    // A tag computed at runtime: the rule cannot tell.
+    '<Card href="/x"><Button tag={as}>Open</Button></Card>',
   ],
   invalid: [
     { code: '<Link href="/docs"><Button>Docs</Button></Link>', errors: [{ messageId: "nested", data: { name: "Button", host: "Link" } }] },
@@ -30,6 +38,9 @@ run("no-nested-interactive", "Button, Card, Link, IconButton, NavLink, Text, Row
     { code: "<button><Checkbox /></button>", errors: [{ messageId: "nested", data: { name: "Checkbox", host: "button" } }] },
     // A VaneUI component rendered as a link or button.
     { code: '<Card tag="button" onClick={open}><Button>x</Button></Card>', errors: 1 },
+    // A tag that renders a link or a router link is still interactive.
+    { code: '<Stack href="/x"><Button tag="a" href="/y">y</Button></Stack>', errors: [{ messageId: "nested", data: { name: "Button", host: "Stack" } }] },
+    { code: '<Card href="/x"><Button tag={NextLink} href="/y">y</Button></Card>', errors: 1 },
     // A Badge with href is a link.
     { code: '<Button><Badge href="/inbox">3</Badge></Button>', errors: 1 },
     // Deeper, through layout and .map().

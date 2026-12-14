@@ -2,7 +2,7 @@
 
 import { run } from "../helpers.js";
 
-run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack", {
+run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input, Select", {
   valid: [
     // Classes no prop emits.
     '<Card className="w-64">x</Card>',
@@ -22,6 +22,18 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack", {
     "<Row className>x</Row>",
     // The prop's class written with a different value: w-64 is not wFull.
     '<Button className="w-64">x</Button>',
+    // A class paired with a variant of the same setting stays with it: the prop would read like
+    // the HTML hidden attribute next to "dark:block".
+    '<Img src="a.png" alt="" className="hidden dark:block" />',
+    '<Row className="flex md:hidden">x</Row>',
+    // A Select, or an Input with a section, puts className on a wrapper around the field, and
+    // flex1 would go to the field inside: not the same.
+    '<Input startSection={<Search />} className="flex-1" />',
+    '<Input endSection="kg" className="min-w-0" />',
+    '<Select className="flex-1"><option>a</option></Select>',
+    '<Input {...field} className="flex-1" />',
+    // The field's default width is the field's, not the wrapper's.
+    '<Select className="w-full"><option>a</option></Select>',
   ],
   invalid: [
     {
@@ -34,7 +46,13 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack", {
     },
     // Other classes stay in className, after the new props.
     { code: '<Col flex1 className="min-w-0 w-64">x</Col>', output: '<Col flex1 minW0 className="w-64">x</Col>', errors: [{ messageId: "useProp" }] },
-    { code: '<Img src="a.png" alt="" className="hidden dark:block" />', output: '<Img src="a.png" alt="" hidden className="dark:block" />', errors: [{ messageId: "useProp" }] },
+    // A variant of another setting does not hold the class back.
+    { code: '<Img src="a.png" alt="" className="hidden dark:opacity-80" />', output: '<Img src="a.png" alt="" hidden className="dark:opacity-80" />', errors: [{ messageId: "useProp" }] },
+    // Without a section, an Input's className and props both go to the field.
+    { code: '<Input className="flex-1" />', output: "<Input flex1 />", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Input" } }] },
+    // Props the wrapper takes (width, shrink, hide and show) still convert on a wrapped field.
+    { code: '<Select className="shrink-0"><option>a</option></Select>', output: "<Select noShrink><option>a</option></Select>", errors: [{ messageId: "useProp" }] },
+    { code: '<Input startSection="https://" className="w-fit" />', output: '<Input startSection="https://" wFit />', errors: [{ messageId: "useProp" }] },
     { code: '<Text className="text-center italic">x</Text>', output: "<Text textCenter italic>x</Text>", errors: 2 },
     { code: '<Button className="rounded-full">x</Button>', output: "<Button pill>x</Button>", errors: [{ messageId: "useProp", data: { cls: "rounded-full", prop: "pill", name: "Button" } }] },
     // The library breakpoints count: max-mobile:, max-tablet:, max-desktop:.

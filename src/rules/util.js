@@ -1,4 +1,4 @@
-import { defaultsWith } from "../model.js";
+import { defaultsFor } from "../providers.js";
 
 export * from "../jsx.js";
 
@@ -9,11 +9,16 @@ export * from "../jsx.js";
 export const docs = (rule) => `https://github.com/vaneui/eslint-plugin#${rule}`;
 
 /**
- * The component's defaults with the app's `settings.vaneui.themeDefaults` applied.
+ * Whether a prop is a default of the element for certain: the library's default, with
+ * `settings.vaneui.themeDefaults` and the ThemeProviders around it applied, and no other
+ * ThemeProvider in the project changing it.
+ * @param {import("eslint").Rule.RuleContext} context
  * @param {import("../model.js").ComponentModel} comp
  * @param {import("../jsx.js").FileInfo} info
+ * @param {any} element
+ * @returns {(prop: string) => boolean}
  */
-export const defaultsOf = (comp, info) => defaultsWith(comp, info.settings.themeDefaults);
+export const defaultsOf = (context, comp, info, element) => defaultsFor(context, comp, info.settings, element);
 
 /**
  * A fix that removes an attribute and the whitespace before it.

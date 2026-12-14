@@ -70,6 +70,16 @@ describe("oxlint", () => {
     assert.deepEqual(oxlint(file), expected(file));
   });
 
+  it("reads a ThemeProvider in another file of the project", () => {
+    const file = path.join(root, "tests", "fixtures", "providers", "root-literal", "src", "page.tsx");
+    assert.deepEqual(oxlint(file), expected(file));
+  });
+
+  it("counts only the providers that can wrap the file", () => {
+    const file = path.join(root, "tests", "fixtures", "providers", "scoped", "src", "page.tsx");
+    assert.deepEqual(oxlint(file), expected(file));
+  });
+
   it("applies the fixes with --fix", () => {
     const copy = path.join(apps, `.fix-${process.pid}.tsx`);
     fs.copyFileSync(path.join(apps, "mistakes.tsx"), copy);

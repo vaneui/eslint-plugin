@@ -68,3 +68,17 @@ describe("whole files", () => {
     assert.ok(!left.includes("@vaneui/prefer-prop") && !left.includes("@vaneui/no-default-prop"), left.join(", "));
   });
 });
+
+describe("a ThemeProvider in another file", () => {
+  it("leaves the props it changes alone and still reports the rest", async () => {
+    const file = path.join(root, "tests", "fixtures", "providers", "root-literal", "src", "page.tsx");
+    const [result] = await eslint.lintFiles([file]);
+    assert.deepEqual(result.messages.map((m) => `${m.line} ${m.ruleId}`).sort(), expected(file));
+  });
+
+  it("counts only the providers that can wrap the file", async () => {
+    const file = path.join(root, "tests", "fixtures", "providers", "scoped", "src", "page.tsx");
+    const [result] = await eslint.lintFiles([file]);
+    assert.deepEqual(result.messages.map((m) => `${m.line} ${m.ruleId}`).sort(), expected(file));
+  });
+});

@@ -9,6 +9,42 @@ while the version is below 1.0 and a major after it.
 
 ## Unreleased
 
+### Added
+
+- `no-default-prop` and `prefer-prop` read the ThemeProviders of the project. Inside a provider in
+  the same file, its `themeDefaults` are the defaults: `<Button md>` under a provider that makes
+  Buttons `md` is reported, `<Button sm>` is not (0.1.0 reported `sm` there and missed `md`).
+  Values in a `const`, an imported file, `tsconfig` paths and re-exports are read. A provider in
+  another file that renders `children` can wrap any component, so the settings it changes are
+  no longer reported anywhere; a provider that wraps only its own elements reaches only the
+  files its file imports. Providers in tests and stories are skipped. A provider the rules cannot
+  read (`themeOverride`, `theme`, values built at runtime) turns the default checks off where it
+  may wrap the element, unless `settings.vaneui.themeDefaults` declares the app's defaults; a
+  `themeOverride` that returns the theme unchanged is ignored.
+
+### Changed
+
+- `no-theme-classes` asks for the `padding` prop on components without padding by default (`Row`,
+  `Col`, the Grids, `Container`), instead of a size prop.
+
+### Fixed
+
+- `no-default-prop` no longer reports `padding` on a `Card` that holds `CardHeader`, `CardBody` or
+  `CardFooter` (or a component that may render them): it keeps the Card's own inset.
+- `prefer-prop` no longer reports a class paired with a variant of the same kind
+  (`hidden dark:block`), nor the classes of `Select` and of `Input` with `startSection` or
+  `endSection` that go to the wrapper around the field (`flex-1` there is `flex1` on the wrapper,
+  and the rest of the props go to the field).
+- `no-nested-interactive` follows `tag`: `<Button tag="span">` inside a link is fine, and a
+  component with `tag="a"` or a router link as `tag` counts as a link around its children.
+- `stacked-row-stretch` no longer reports a Row whose children are full width by default
+  (`Field`, `Input`, `Select`, `Alert`, `Table`).
+- `no-theme-classes` no longer reports colors on components without appearance props (`Overlay`,
+  `Skeleton`), nor font sizes on layout boxes whose size sets the gap and padding but not the
+  text (`Row`, `Col`, `Stack`, `Card`, `Section`, `Container`, the Grids).
+- `no-double-padding` no longer reports a Stack that pads a filled or bordered component between
+  it and the padded surface around it.
+
 ## 0.1.0
 
 `2026-12-14`

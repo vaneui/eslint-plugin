@@ -142,16 +142,25 @@ A class in `className` that a VaneUI prop emits on that component: `items-center
 <Row itemsStart flexWrap>                   // ✅
 ```
 
-No fix is offered when `className` is not a plain string (`cn(...)`, a template), or when another prop of the same category is set: the class may override it on purpose.
+No fix is offered when `className` is not a plain string (`cn(...)`, a template), or when another prop of the same category is set: the class may override it on purpose. A class paired with a variant of the same kind (`hidden dark:block`) is left alone, since one prop cannot say both. On a `Select`, and on an `Input` with `startSection` or `endSection`, `className` goes to the wrapper around the field, so only the classes of the wrapper's props (`flex-1`, `shrink-0`, the widths, `max-mobile:hidden`) are reported. Defaults follow the ThemeProviders of your app, like [`no-default-prop`](#no-default-prop).
 
 ### `no-default-prop`
 
-A prop that is already the component's default, such as `<Button sm>`, `<Row itemsCenter>` or `<Th fontMedium>`. The defaults come from the installed library, with your `themeDefaults` applied (see [Settings](#settings)). The fix removes the prop.
+A prop that is already the component's default, such as `<Button sm>`, `<Row itemsCenter>` or `<Th fontMedium>`. The defaults come from the installed library and the ThemeProviders of your app. The fix removes the prop.
 
 ```tsx
 <Button sm primary outline>Save</Button>    // ⚠️
 <Button>Save</Button>                       // ✅
 ```
+
+A prop is reported only when no ThemeProvider can have changed that default for the element:
+
+- A provider around the element in the same file sets its defaults: inside `<ThemeProvider themeDefaults={{ button: { main: { md: true } } }}>`, `<Button md>` is reported and `<Button sm>` is not. The value can be written inline, in a `const`, or imported from another file (also through `tsconfig` paths and re-exports). `mergeStrategy="replace"` brings back the library's defaults.
+- A provider in another file that renders `children` (or anything else passed in) can wrap any component, so what it changes is never reported: with `themeDefaults={{ button: { main: { md: true } } }}` in your layout, neither `<Button sm>` nor `<Button md>` is. A provider that wraps only elements written in its own file reaches only the files that file imports.
+- Providers in tests and stories (`*.test.tsx`, `*.spec.tsx`, `*.stories.tsx`, `__tests__`) never wrap the app and are skipped.
+- A provider the rules cannot read (`themeOverride`, `theme`, `themeDefaults` built at runtime) can change any default, so where it may wrap the element nothing is reported. A `themeOverride` that returns the theme unchanged is ignored. To keep the checks on, declare your app's defaults in [`settings.vaneui.themeDefaults`](#settings): the rules then use them and ignore providers they cannot read.
+
+A `padding` on a `Card` that holds `CardHeader`, `CardBody` or `CardFooter` (or a component of yours, which may render them) is not reported: it keeps the Card's own inset next to the parts.
 
 ### `no-conflicting-props`
 
@@ -171,7 +180,11 @@ A Tailwind color (`bg-red-500`, `text-white`), font size (`text-lg`), `gap-*` or
 ```tsx
 <Button className="bg-green-600 text-white">   // ⚠️
 <Button success filled>                        // ✅
+<Col className="p-4">                          // ⚠️ Col has no padding by default
+<Col padding>                                  // ✅
 ```
+
+Colors are reported only on components with appearance props, so `<Overlay className="bg-black/60">` is fine. Font sizes are reported only where the size prop sets the text: on `Row`, `Col`, `Stack`, `Card` and the other layout boxes, the size sets the gap and padding, and `text-sm` sizes the text inside.
 
 ### `prefer-layout-component`
 
@@ -189,13 +202,16 @@ A `div`, `section`, `nav` or other plain element laid out with `flex`, or a `gri
 A `Stack` (padded by default) inside a padded `Card`, `Stack`, or a Card or Modal part. The two insets add up, and on a phone the block is narrower than its neighbours. `Col` has the same gap and no padding.
 
 ```tsx
-<Card><Stack>...</Stack></Card>   // ⚠️
-<Card><Col>...</Col></Card>       // ✅
+<Card><Stack>...</Stack></Card>                           // ⚠️
+<Card><Col>...</Col></Card>                               // ✅
+<Stack><Col filled secondary><Stack>...</Stack></Col></Stack> // ✅ the inner Stack pads the filled box
 ```
+
+A filled or bordered component between the two (`filled`, `border`, `borderT`...) is a box of its own, and the Stack is its padding, so nothing is reported.
 
 ### `stacked-row-stretch`
 
-A `Row` with `mobileStack`, `tabletStack` or `desktopStack` keeps its default `itemsCenter`, so once it stacks, the cards in it shrink to their content and center. Add `itemsStretch` to the Row, or a matching `*WFull` prop to the children.
+A `Row` with `mobileStack`, `tabletStack` or `desktopStack` keeps its default `itemsCenter`, so once it stacks, the cards in it shrink to their content and center. Add `itemsStretch` to the Row, or a matching `*WFull` prop to the children. Children that are full width by default (`Field`, `Input`, `Select`, `Alert`, `Table`) are fine.
 
 ```tsx
 <Row tabletStack><Card>...</Card><Card>...</Card></Row>                // ⚠️
@@ -240,7 +256,7 @@ A `Card` with `onClick` and no `href` renders a `div`: the keyboard cannot reach
 
 ### `no-nested-interactive`
 
-A link or button inside another link or button: a `Button` in a `Link` (VaneUI's, or a router's `Link`, `NextLink` or `RouterLink` with `href` or `to`), an `IconButton` in a `Card href`. Browsers repair the markup in different ways, and the inner control cannot be reached. Give the outer component `href` and `tag` instead.
+A link or button inside another link or button: a `Button` in a `Link` (VaneUI's, or a router's `Link`, `NextLink` or `RouterLink` with `href` or `to`), an `IconButton` in a `Card href`. Browsers repair the markup in different ways, and the inner control cannot be reached. Give the outer component `href` and `tag` instead. A `tag` decides the element: `<Button tag="span">` inside a link is fine, and `<Stack tag="a">` or `tag={NextLink}` counts as a link.
 
 ```tsx
 <Link href="/docs"><Button>Docs</Button></Link>   // ❌
@@ -257,8 +273,8 @@ export default [
       vaneui: {
         // Packages that re-export @vaneui/ui components, checked like @vaneui/ui itself.
         importSources: ["@acme/ui"],
-        // The themeDefaults you pass to ThemeProvider, so no-default-prop and prefer-prop
-        // know your defaults: here a Button is md and filled.
+        // Your app's ThemeProvider defaults, for providers the rules cannot read (a theme
+        // built at runtime, themeOverride): here a Button is md and filled.
         themeDefaults: { button: { main: { md: true, filled: true } } },
       },
     },
@@ -266,11 +282,13 @@ export default [
 ];
 ```
 
-`themeDefaults` takes the same object as the `ThemeProvider` prop: the flat form for `badge`, `text` or `row`, and the nested form for `button.main`, `card.header` and the other parts.
+`themeDefaults` takes the same object as the `ThemeProvider` prop: the flat form for `badge`, `text` or `row`, and the nested form for `button.main`, `card.header` and the other parts. The rules read the providers in your code on their own (see [`no-default-prop`](#no-default-prop)); set `themeDefaults` when a provider's value is only known at runtime, and the default checks stay on with these values.
 
 ## How the rules know the library
 
 For each linted file, the plugin loads the `@vaneui/ui` that file resolves and reads its `defaultTheme` and `ComponentKeys`: every component's theme node, its defaults, its prop categories and, for each prop, the classes it adds. That is read once per installed copy (about 150ms). If the library cannot be loaded, the rules use a snapshot of the release the plugin was published with (`src/snapshot.json`).
+
+To find your ThemeProviders, the plugin lists the code files of the project around the linted file (the folder of the nearest `package.json`, without `node_modules`, build output, hidden folders and nested packages) and parses the ones that mention `ThemeProvider`, `themeDefaults` or `themeOverride`, with the parser of your ESLint config, else TypeScript. Files are read again only when they change.
 
 ## Contributing
 

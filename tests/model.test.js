@@ -49,6 +49,13 @@ describe("model", () => {
     assert.ok(row.defaults.has("itemsCenter"));
   });
 
+  it("knows which components size their text with the size prop", () => {
+    const { components } = modelFor(path.join(here, "fixtures", "file.tsx"));
+    for (const name of ["Button", "Text", "Badge", "Input", "Th"]) assert.equal(components.get(name)?.sizesText, true, name);
+    for (const name of ["Row", "Col", "Stack", "Card", "Section", "Overlay"]) assert.equal(components.get(name)?.sizesText, false, name);
+    assert.equal(snapshotModel().components.get("Button")?.sizesText, true);
+  });
+
   it("applies themeDefaults: a true prop replaces its category's default, a false one drops it", () => {
     const button = /** @type {any} */ (modelFor(path.join(here, "fixtures", "file.tsx")).components.get("Button"));
     const out = defaultsWith(button, { button: { main: { md: true, filled: true, insetRing: false } } });

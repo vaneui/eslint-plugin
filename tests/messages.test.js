@@ -47,6 +47,12 @@ const CATALOG = [
     'The "p-6" class sets the padding by hand, so it no longer follows the size of <Card>. Use a size prop, paddingX or paddingY for one direction, or noPadding.',
   ],
   [
+    "no-theme-classes",
+    "addPadding",
+    '<Col className="p-6">x</Col>',
+    'The "p-6" class pads <Col> by hand, so the padding does not follow its size. Use the padding prop, which grows from xs to xl, or paddingX or paddingY for one direction: <Col padding>.',
+  ],
+  [
     "prefer-layout-component",
     "flex",
     '<nav className="flex flex-col gap-2" />',
