@@ -41,6 +41,11 @@ run("no-default-prop", imports, {
     { code: '<Row><Input sm aria-label="e" /></Row>', filename: path.join(passers, "email.tsx") },
     // A parent anywhere that passes a size other than the child's own.
     { code: "<Row><Checkbox md /></Row>", filename: path.join(global, "anywhere.tsx") },
+    // The same parent hands down sm, which the Checkbox does not have of its own.
+    { code: "<Row><Checkbox sm /></Row>", filename: path.join(global, "anywhere.tsx") },
+    // Parents that may wrap the Input hand down different sizes, or one that cannot be read.
+    'function A({ children }) { return <Label lg>{children}</Label>; }\nfunction B({ children }) { return <Label row>{children}</Label>; }\n<Input sm aria-label="x" />',
+    'function A({ children, big }) { return <Label sm={big}>{children}</Label>; }\n<Input sm aria-label="x" />',
   ],
   invalid: [
     {
@@ -73,7 +78,16 @@ run("no-default-prop", imports, {
     { code: '<><Field lg label="x"><Input /></Field><Input sm aria-label="y" /></>', output: '<><Field lg label="x"><Input /></Field><Input aria-label="y" /></>', errors: [{ messageId: "isDefault" }] },
     // A Field in another file reaches only the files that file imports.
     { code: '<Row><Input sm aria-label="s" /></Row>', output: '<Row><Input aria-label="s" /></Row>', filename: path.join(passers, "other.tsx"), errors: [{ messageId: "isDefault" }] },
-    // A Label anywhere passes sm, the Input's own size: still a repeat.
-    { code: "<Row><Input sm /></Row>", output: "<Row><Input /></Row>", filename: path.join(global, "anywhere.tsx"), errors: [{ messageId: "isDefault" }] },
+    // Labels anywhere (one sm by default, one with sm set) hand down sm, the Input's own size:
+    // the prop repeats it whether a Label wraps the Input or not.
+    { code: "<Row><Input sm /></Row>", output: "<Row><Input /></Row>", filename: path.join(global, "anywhere.tsx"), errors: [{ messageId: "isDefault", data: { prop: "sm", name: "Input" } }] },
+    // A Field anywhere may wrap this Label and hand it sm, which the Label has anyway.
+    { code: "<Label row>Agree <Checkbox sm /></Label>", output: "<Label row>Agree <Checkbox /></Label>", filename: path.join(global, "anywhere.tsx"), errors: [{ messageId: "fromParent", data: { prop: "sm", name: "Checkbox", parent: "Label" } }] },
+    {
+      code: '<SegmentedControl sm aria-label="View"><SegmentedControlItem value="a">A</SegmentedControlItem></SegmentedControl>',
+      output: '<SegmentedControl aria-label="View"><SegmentedControlItem value="a">A</SegmentedControlItem></SegmentedControl>',
+      filename: path.join(global, "anywhere.tsx"),
+      errors: [{ messageId: "isDefault", data: { prop: "sm", name: "SegmentedControl" } }],
+    },
   ],
 });

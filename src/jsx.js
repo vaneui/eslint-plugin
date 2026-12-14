@@ -211,6 +211,27 @@ export function classTokens(opening) {
 const split = (s) => s.split(/\s+/).filter(Boolean);
 
 /**
+ * A class split into its variants (`md`, `group-hover`) and the utility, with the important
+ * mark (`!p-4`, `md:p-4!`) taken off. Variants with brackets (`[&_svg]:`, `data-[x]:`) are left
+ * in the utility, so the class matches nothing.
+ * @param {string} cls
+ * @returns {{ variants: string[], plain: string, important: boolean }}
+ */
+export function parseClass(cls) {
+  const m = /^((?:[^:[\]()]+:)*)(!?)([^!]*?)(!?)$/.exec(cls);
+  if (!m || (m[2] && m[4])) return { variants: [], plain: cls, important: false };
+  const variants = m[1] ? m[1].slice(0, -1).split(":") : [];
+  return { variants, plain: m[1] + m[3], important: !!(m[2] || m[4]) };
+}
+
+/**
+ * Whether a variant applies the class because of another element's state: a parent or sibling
+ * (`group-hover`, `peer-checked`, `in-focus`). No prop can say that.
+ * @param {string[]} variants
+ */
+export const otherElement = (variants) => variants.some((v) => /^(?:group|peer|in)-/.test(v));
+
+/**
  * JSX elements that enclose a node, innermost first, through expression containers,
  * `.map()` callbacks and conditionals inside the JSX tree.
  * @param {any} node

@@ -53,6 +53,7 @@ import { componentOf } from "./jsx.js";
  * @property {string} name The component, as `PASSED_DOWN` names it.
  * @property {any} element The JSX element (only for the linted file).
  * @property {string[]} attrs Its attribute names.
+ * @property {string[]} on The attributes that are certainly true (`lg`, `lg={true}`).
  * @property {boolean} spread It has a spread attribute.
  * @property {boolean} scoped As on `Provider`.
  * @property {boolean} [local] As on `Provider`.
@@ -292,6 +293,14 @@ export function indexEstree(ast, file, sources) {
         name: passer,
         element: opening.parent,
         attrs: opening.attributes.filter((/** @type {any} */ a) => a.type === "JSXAttribute" && a.name.type === "JSXIdentifier").map((/** @type {any} */ a) => a.name.name),
+        on: opening.attributes
+          .filter(
+            (/** @type {any} */ a) =>
+              a.type === "JSXAttribute" &&
+              a.name.type === "JSXIdentifier" &&
+              (a.value === null || (a.value.type === "JSXExpressionContainer" && a.value.expression.type === "Literal" && a.value.expression.value === true)),
+          )
+          .map((/** @type {any} */ a) => a.name.name),
         spread: opening.attributes.some((/** @type {any} */ a) => a.type === "JSXSpreadAttribute"),
         scoped,
         local: scoped && estreeRendersLocal(opening.parent, index.imports, bound),
@@ -719,6 +728,14 @@ function indexTs(ts, sf, file, sources) {
         name: passer,
         element: null,
         attrs: props.filter((/** @type {any} */ a) => a.kind === K.JsxAttribute && a.name.kind === K.Identifier).map((/** @type {any} */ a) => a.name.text),
+        on: props
+          .filter(
+            (/** @type {any} */ a) =>
+              a.kind === K.JsxAttribute &&
+              a.name.kind === K.Identifier &&
+              (!a.initializer || (a.initializer.kind === K.JsxExpression && a.initializer.expression?.kind === K.TrueKeyword)),
+          )
+          .map((/** @type {any} */ a) => a.name.text),
         spread: props.some((/** @type {any} */ a) => a.kind === K.JsxSpreadAttribute),
         scoped: opening.kind === K.JsxSelfClosingElement || !tsPassesThrough(ts, A, opening.parent, bound),
       });
@@ -1555,7 +1572,7 @@ function explicitIn(opening, comp, category) {
  * @returns {Map<string, { value: string | null, from: string }>}
  */
 function passedDown(context, fp, info, element, name) {
-  /** @type {Map<string, Set<string>>} */
+  /** @type {Map<string, Map<string, string | null>>} */
   const outsideCache = new Map();
   /** @type {Map<string, ReturnType<typeof providerDefaults>>} */
   const defaultsCache = new Map();
@@ -1570,14 +1587,17 @@ function passedDown(context, fp, info, element, name) {
     return d;
   };
   /**
-   * Categories that parents outside the element's ancestors may hand to a component.
+   * Categories that parents outside the element's ancestors may hand to a component, each with
+   * the prop they all hand down, or null when that is unknown or differs between them.
    * @param {string} receiver
    */
   const outside = (receiver) => {
     const hit = outsideCache.get(receiver);
     if (hit) return hit;
-    /** @type {Set<string>} */
-    const out = new Set();
+    /** @type {Map<string, string | null>} */
+    const out = new Map();
+    /** @param {string} k @param {string | null} value */
+    const add = (k, value) => out.set(k, out.has(k) && out.get(k) !== value ? null : value);
     const rc = info.model.components.get(receiver);
     const occurrences = [
       ...fp.index.passers.filter((p) => !isAncestor(p.element, element)).map((passer) => ({ index: fp.index, passer })),
@@ -1588,19 +1608,21 @@ function passedDown(context, fp, info, element, name) {
       const pc = info.model.components.get(passer.name);
       if (!rc || !pc || !spec.to.includes(receiver) || !mayWrap(fp, index, passer)) continue;
       for (const k of spec.categories) {
-        if (out.has(k)) continue;
-        if (passer.spread || passer.attrs.some((a) => pc.categories.get(a) === k)) out.add(k);
+        if (out.get(k) === null && out.has(k)) continue;
+        const set = passer.attrs.filter((a) => pc.categories.get(a) === k);
+        if (passer.spread) add(k, null);
+        else if (set.length) add(k, set.length === 1 && passer.on.includes(set[0]) ? set[0] : null);
         else if (spec.mode !== "explicit") {
           // Without a prop it passes its own default ("resolved"), or only a default that a
-          // ThemeProvider changed ("changed"): that matters where it differs from the child's.
+          // ThemeProvider changed ("changed").
           const own = certainIn(defaultsAt(passer.name, pc), pc, k);
           const lib = [...pc.defaults].find((p) => pc.categories.get(p) === k);
-          if (own === null || (spec.mode === "changed" && own !== lib)) out.add(k);
-          else if (spec.mode === "resolved" && own !== certainIn(defaultsAt(receiver, rc), rc, k)) out.add(k);
+          if (own === null) add(k, null);
+          else if (spec.mode === "resolved" || own !== lib) add(k, own);
         }
       }
     }
-    if (fp.project.passersUnreadable) for (const spec of Object.values(PASSED_DOWN)) if (spec.to.includes(receiver)) for (const k of spec.categories) out.add(k);
+    if (fp.project.passersUnreadable) for (const spec of Object.values(PASSED_DOWN)) if (spec.to.includes(receiver)) for (const k of spec.categories) out.set(k, null);
     outsideCache.set(receiver, out);
     return out;
   };
@@ -1621,23 +1643,32 @@ function passedDown(context, fp, info, element, name) {
       let value = el.openingElement.attributes.some((/** @type {any} */ a) => a.type === "JSXSpreadAttribute") ? null : explicitIn(el.openingElement, pc, k);
       if (value === undefined) {
         if (outer && PASSED_DOWN[outer.from].to.includes(parent)) value = outer.value;
-        else if (outside(parent).has(k)) value = null;
-        else if (spec.mode === "resolved") value = certainIn(providerDefaults(fp, pc, info.settings, el), pc, k);
-        else if (spec.mode === "changed") {
-          // Only a default a ThemeProvider changed reaches the children.
-          const own = certainIn(providerDefaults(fp, pc, info.settings, el), pc, k);
-          if (own === null) value = null;
-          else if (own !== [...pc.defaults].find((p) => pc.categories.get(p) === k)) value = own;
+        else {
+          /** @type {string | null | undefined} What the parent hands down on its own. */
+          let mine;
+          if (spec.mode === "resolved") mine = certainIn(providerDefaults(fp, pc, info.settings, el), pc, k);
+          else if (spec.mode === "changed") {
+            // Only a default a ThemeProvider changed reaches the children.
+            const own = certainIn(providerDefaults(fp, pc, info.settings, el), pc, k);
+            if (own === null) mine = null;
+            else if (own !== [...pc.defaults].find((p) => pc.categories.get(p) === k)) mine = own;
+          }
+          // A parent elsewhere may wrap this one and hand it a value to pass on instead: known
+          // only when that is the same.
+          const around = outside(parent);
+          value = around.has(k) ? (mine !== undefined && around.get(k) === mine ? mine : null) : mine;
         }
       }
       if (value !== undefined) state.set(k, { value, from: parent });
     }
   }
 
-  /** @type {Map<string, { value: string | null, from: string }>} */
+  /** @type {Map<string, { value: string | null, from: string, orOwn?: boolean }>} */
   const out = new Map();
   for (const [k, s] of state) if (PASSED_DOWN[s.from].to.includes(name)) out.set(k, s);
-  for (const k of outside(name)) if (!out.has(k)) out.set(k, { value: null, from: "" });
+  // A parent elsewhere may wrap the element or not: the element gets what it hands down, or its
+  // own default.
+  for (const [k, value] of outside(name)) if (!out.has(k)) out.set(k, { value, from: "", orOwn: true });
   return out;
 }
 
@@ -1667,14 +1698,16 @@ export function defaultsFor(context, comp, info, element) {
   const isDefault = (prop) => {
     if (d.all) return false;
     const got = passed.get(/** @type {string} */ (comp.categories.get(prop)));
-    // The parent's value replaces the component's own default (a ThemeProvider's too).
-    if (got) return got.value === prop;
-    return d.defaults.has(prop) && !d.uncertain.has(/** @type {string} */ (comp.categories.get(prop)));
+    const own = d.defaults.has(prop) && !d.uncertain.has(/** @type {string} */ (comp.categories.get(prop)));
+    // The parent's value replaces the component's own default (a ThemeProvider's too). A parent
+    // elsewhere may wrap the element or not, so the prop repeats a default only when it is both.
+    if (got) return got.value === prop && (!got.orOwn || own);
+    return own;
   };
   /** @param {string} prop */
   const from = (prop) => {
     const got = passed.get(/** @type {string} */ (comp.categories.get(prop)));
-    return got && got.value === prop ? got.from : undefined;
+    return got && got.value === prop && !got.orOwn ? got.from : undefined;
   };
   return Object.assign(isDefault, { from });
 }

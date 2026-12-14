@@ -1,4 +1,4 @@
-import { attrName, attributes, classTokens, defaultsOf, docs, forElements, has, hasSpread, isTrue, removeAttribute } from "./util.js";
+import { attrName, attributes, classTokens, defaultsOf, docs, forElements, has, hasSpread, isTrue, parseClass, removeAttribute } from "./util.js";
 
 // Props a field with a wrapper (a Select, an Input with a section) puts on the wrapper, like its
 // className. Every other prop goes to the field inside, so a class there is not the same as the
@@ -57,10 +57,15 @@ export default {
       /** @type {{ cls: string, prop: string, messageId: string, fixable: boolean }[]} */
       const found = [];
       for (const cls of new Set(tokens)) {
-        const prop = comp.classes.get(cls);
+        // A class with the important mark (!rounded-none) is the same class, forced over the
+        // theme's: the prop changes the theme instead, but the mark may guard against something
+        // else, so it is reported without a fix.
+        const { plain, important } = parseClass(cls);
+        const fixable = isStatic && !important;
+        const prop = comp.classes.get(plain);
         if (!prop) {
           // A class the component renders whatever its props (mx-auto on a Container).
-          if (comp.builtIn.has(cls) && !onWrapper) found.push({ cls, prop: "", messageId: "builtIn", fixable: isStatic });
+          if (comp.builtIn.has(plain) && !onWrapper) found.push({ cls, prop: "", messageId: "builtIn", fixable });
           continue;
         }
         const category = comp.categories.get(prop);
@@ -73,7 +78,7 @@ export default {
         const messageId = set.has(prop) ? "alreadySet" : isDefault(prop) && !rival && !present.has(prop) ? "isDefault" : "useProp";
         // The field's default width is the field's, not the wrapper's.
         if (onWrapper && messageId === "isDefault") continue;
-        found.push({ cls, prop, messageId, fixable: isStatic && !rival && (set.has(prop) || !present.has(prop)) });
+        found.push({ cls, prop, messageId, fixable: fixable && !rival && (set.has(prop) || !present.has(prop)) });
       }
       if (!found.length) return;
 

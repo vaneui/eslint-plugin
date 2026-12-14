@@ -27,14 +27,18 @@ while the version is below 1.0 and a major after it.
   repeats what the parent hands down is reported with a message that names the parent
   (`<Label row>Agree <Checkbox sm /></Label>`); one that differs is no longer reported
   (`<Checkbox md>` in a `Label`, which 0.1.0 reported as the Checkbox default). Parents in other
-  files count like providers.
+  files count like providers; where they may wrap the element, a prop that repeats both what they
+  hand down and the element's own default is still reported.
 - `prefer-prop` reports classes the component always adds, such as `mx-auto` on a `Container`,
   `grid-cols-3` on a `Grid3` and `text-balance` on the titles, and fixes them by removing the class.
   It also knows props whose class the library writes together with others (`truncate`, `w-screen`)
-  and the show props (`mobile:hidden` is `mobileShow`).
+  and the show props (`mobile:hidden` is `mobileShow`), and sees classes with the important mark
+  (`!rounded-none`), which it reports without a fix.
 - `no-theme-classes` reports corner radius classes (`rounded-lg`) on components with shape props,
-  border classes (`border`, `border-t`) on components with the matching prop, and the library's
-  color variables in classes (`border-(--color-border-primary)`).
+  border classes (`border`, `border-t`) on components with the matching prop (once, with their
+  color), the library's color of an appearance in a background or text class
+  (`text-(--color-text-tertiary)` is `tertiary`), `p-0` and `gap-0` where the component has that
+  spacing of its own (`noPadding`, `noGap`), and classes with the important mark (`!p-4`).
 - `accessible-name` reports an `Input`, `Textarea` or `Select` with no label (a placeholder is not
   one) and a `SegmentedControl` with no name. A field in a `Field` or `Label`, in a `<label>`, with
   an `id` or `aria-label`, or inside a component of yours that takes a `label` prop is fine.
@@ -62,8 +66,9 @@ while the version is below 1.0 and a major after it.
 - `no-double-padding` no longer reports a Stack that pads a filled or bordered component between
   it and the padded surface around it, also when that box is drawn with classes (`border`, `bg-*`,
   `shadow`, `ring`), nor a Stack that is such a box itself.
-- `no-theme-classes` no longer reports `p-0` and `gap-0`, which remove the spacing rather than set
-  it.
+- `no-theme-classes` no longer reports colors that follow another element (`group-hover:`,
+  `peer-checked:`), border colors on components that draw no border from their props (`Text`),
+  and asks for `noPadding` or `noGap` instead of a size prop for `p-0` and `gap-0`.
 
 ## 0.1.0
 

@@ -152,7 +152,7 @@ A class the component always adds is reported as one to remove: `mx-auto` on a `
 <PageTitle italic>                            // ✅
 ```
 
-No fix is offered when `className` is not a plain string (`cn(...)`, a template), or when another prop of the same category is set: the class may override it on purpose. A class paired with a variant of the same kind (`hidden dark:block`) is left alone, since one prop cannot say both. On a `Select`, and on an `Input` with `startSection` or `endSection`, `className` goes to the wrapper around the field, so only the classes of the wrapper's props (`flex-1`, `shrink-0`, the widths, `max-mobile:hidden`) are reported. Defaults follow the ThemeProviders of your app, like [`no-default-prop`](#no-default-prop).
+No fix is offered when `className` is not a plain string (`cn(...)`, a template), when another prop of the same category is set (the class may override it on purpose), or when the class has the important mark (`!rounded-none`, `p-4!`), which may guard against something else. A class paired with a variant of the same kind (`hidden dark:block`) is left alone, since one prop cannot say both. On a `Select`, and on an `Input` with `startSection` or `endSection`, `className` goes to the wrapper around the field, so only the classes of the wrapper's props (`flex-1`, `shrink-0`, the widths, `max-mobile:hidden`) are reported. Defaults follow the ThemeProviders of your app, like [`no-default-prop`](#no-default-prop).
 
 ### `no-default-prop`
 
@@ -183,7 +183,7 @@ Some components hand their size (or more) to the components inside them, and the
 <Field lg label="Email"><Input lg /></Field>     // ⚠️
 ```
 
-A parent in another file counts the same way as a provider: one that renders `children` may wrap any field of the project, and one that wraps only its own elements reaches only the files its file imports.
+A parent in another file counts the same way as a provider: one that renders `children` may wrap any field of the project, and one that wraps only its own elements reaches only the files its file imports. Where such a parent may wrap the element, a prop is reported only when it repeats both what the parent hands down and the element's own default: `<Input sm>` is a repeat whether a `Label` (which hands down `sm`) wraps it or not.
 
 A `padding` on a `Card` that holds `CardHeader`, `CardBody` or `CardFooter` (or a component of yours, which may render them) is not reported: it keeps the Card's own inset next to the parts.
 
@@ -200,7 +200,7 @@ Props of one category are exclusive: a component takes one size, one appearance,
 
 ### `no-theme-classes`
 
-A Tailwind color (`bg-red-500`, `text-white`, also the library's own color variables such as `border-(--color-border-primary)`), font size (`text-lg`), `gap-*`, `p-*`, corner radius (`rounded-lg`) or border (`border`, `border-t`) on a VaneUI component. These are set by the appearance, variant, size and shape props, which also scale the padding, gap and radius together and follow dark mode. Layout utilities that have no prop (`w-64`, `px-4`, `tracking-wide`) are fine, and so are `p-0` and `gap-0`.
+A Tailwind color (`bg-red-500`, `text-white`), font size (`text-lg`), `gap-*`, `p-*`, corner radius (`rounded-lg`) or border (`border`, `border-t`) on a VaneUI component. These are set by the appearance, variant, size and shape props, which also scale the padding, gap and radius together and follow dark mode. Layout utilities that have no prop (`w-64`, `px-4`, `tracking-wide`) are fine. The important mark (`!p-4`) does not hide a class.
 
 ```tsx
 <Button className="bg-green-600 text-white">   // ⚠️
@@ -209,7 +209,16 @@ A Tailwind color (`bg-red-500`, `text-white`, also the library's own color varia
 <Col padding>                                  // ✅
 <Row className="rounded-lg border">            // ⚠️
 <Row rounded border>                           // ✅
+<Text className="text-(--color-text-tertiary)"> // ⚠️
+<Text tertiary>                                // ✅
+<Button className="p-0">                       // ⚠️
+<Button noPadding>                             // ✅
 ```
+
+- The library's color of an appearance in a background or text class (`bg-(--color-bg-tertiary)`, `text-(--color-text-filled-danger)`) is reported with the appearance prop that sets it. Other variables (your own, a border or ring color, a tint such as `/50`) are left alone.
+- A border color is reported only on a component that draws a border from its props, and a border drawn by a class is reported once, with its color.
+- `p-0` and `gap-0` are reported where the component has that spacing of its own, with `noPadding` or `noGap`. Elsewhere they change nothing a prop would.
+- A class that follows another element (`group-hover:`, `peer-checked:`, `in-focus:`) is left alone: no prop can say that.
 
 Colors are reported only on components with appearance props, so `<Overlay className="bg-black/60">` is fine. Corners are reported on components with shape props, borders on components that take the matching `border*` prop, and a class the component always adds is left to [`prefer-prop`](#prefer-prop). Font sizes are reported only where the size prop sets the text: on `Row`, `Col`, `Stack`, `Card` and the other layout boxes, the size sets the gap and padding, and `text-sm` sizes the text inside.
 

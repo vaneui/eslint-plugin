@@ -10,6 +10,8 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     '<Col className="max-w-prose">x</Col>',
     '<Row className="gap-x-2 px-4">x</Row>',
     '<Text className="tracking-[0.2em]">x</Text>',
+    // Tailwind's own breakpoints are not VaneUI's, with or without the important mark.
+    '<Row className="md:flex-col!">x</Row>',
     // Not a VaneUI element: a plain element, a local component, a component of another package.
     '<div className="min-w-0 flex-1 items-center" />',
     'function Box(p) { return null } <Box className="min-w-0" />',
@@ -75,6 +77,10 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     { code: '<Grid3 className="max-mobile:grid-cols-1 gap-x-8">x</Grid3>', output: '<Grid3 className="gap-x-8">x</Grid3>', errors: [{ messageId: "builtIn" }] },
     { code: '<PageTitle className="text-balance italic">x</PageTitle>', output: "<PageTitle italic>x</PageTitle>", errors: [{ messageId: "builtIn" }, { messageId: "useProp" }] },
     { code: '<Title className={cn("text-balance", big && "w-64")}>x</Title>', output: null, errors: [{ messageId: "builtIn" }] },
+    // The important mark does not hide a class, but the class stays: the mark may guard against
+    // something else.
+    { code: '<Img className="!rounded-none">x</Img>', output: null, errors: [{ messageId: "useProp", data: { cls: "!rounded-none", prop: "sharp", name: "Img" } }] },
+    { code: '<PageTitle className="!text-balance italic">x</PageTitle>', output: '<PageTitle italic className="!text-balance">x</PageTitle>', errors: [{ messageId: "builtIn" }, { messageId: "useProp" }] },
     // The class repeats a default: removed, and no prop is added.
     { code: '<Code className="w-fit">x</Code>', output: "<Code>x</Code>", errors: [{ messageId: "isDefault", data: { cls: "w-fit", prop: "wFit", name: "Code" } }] },
     { code: '<Row className="items-center gap-x-2">x</Row>', output: '<Row className="gap-x-2">x</Row>', errors: [{ messageId: "isDefault" }] },

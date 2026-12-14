@@ -3,7 +3,7 @@
 
 import { run } from "../helpers.js";
 
-run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Skeleton, Alert, Tooltip, Container, PageTitle", {
+run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Skeleton, Alert, Tooltip, Container, PageTitle, Breadcrumb", {
   valid: [
     // Layout classes no prop covers.
     '<Col className="px-4 w-64">x</Col>',
@@ -28,9 +28,9 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
     '<Row className="text-sm">x</Row>',
     '<Col className="text-lg">x</Col>',
     '<Card className="text-sm">x</Card>',
-    // A zero only resets the browser's own spacing, such as the indent of a list.
+    // A zero on a component without that spacing of its own changes nothing a prop would.
     '<Col tag="ul" className="list-none p-0">x</Col>',
-    '<Row className="gap-0">x</Row>',
+    '<Text className="p-0">x</Text>',
     // The library's own variables for things other than color.
     '<Text className="text-(length:--fs-lg)">x</Text>',
     '<Card className="bg-(--brand-surface)">x</Card>',
@@ -39,6 +39,28 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
     '<Card className="border-2">x</Card>',
     // Components without shape or border props.
     '<Overlay open className="rounded-lg border" />',
+    // A color that follows a parent or sibling (group-hover, peer-checked), or styles the
+    // children: no prop can say that.
+    '<Text className="group-hover:text-(--color-text-accent)">x</Text>',
+    '<Card className="group-hover/card:bg-blue-50">x</Card>',
+    '<Text className="peer-checked:text-blue-600">x</Text>',
+    '<Card className="*:text-red-500 [&_svg]:text-red-500">x</Card>',
+    // The app's own color variables, and the library's in a class of another kind or with a tint.
+    '<Row className="bg-(--color-bg-glass)">x</Row>',
+    '<Row className="border-(--color-text-primary)">x</Row>',
+    '<Row className="bg-(--color-bg-tertiary)/50">x</Row>',
+    '<Row className="bg-(--color-text-primary)">x</Row>',
+    // A filled color on a component that cannot be filled.
+    '<Breadcrumb className="bg-(--color-bg-filled-primary)">x</Breadcrumb>',
+    '<Row className="ring-2 ring-(--color-border-accent)">x</Row>',
+    // A border color in a library variable: the only prop for it (the appearance) also changes
+    // the text and background.
+    '<Card className="border-(--color-border-primary)">x</Card>',
+    '<Row border className="border-(--color-border-tertiary)">x</Row>',
+    // A state of the component no prop sets.
+    '<Card className="hover:bg-[var(--color-bg-tertiary)]">x</Card>',
+    // A border color on a component without border props.
+    '<Text className="border-b border-gray-200">x</Text>',
     // Classes the component adds itself belong to prefer-prop.
     '<Container className="mx-auto">x</Container>',
     '<PageTitle className="text-balance">x</PageTitle>',
@@ -63,10 +85,21 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
       ],
     },
     { code: '<Col className="p-0.5">x</Col>', errors: [{ messageId: "addPadding" }] },
-    // The library's color variables written by hand keep one color in every theme and state.
-    { code: '<Card className="border-(--color-border-primary)">x</Card>', errors: [{ messageId: "color", data: { cls: "border-(--color-border-primary)", name: "Card" } }] },
-    { code: '<Text className="text-(--color-text-tertiary)">x</Text>', errors: [{ messageId: "color" }] },
-    { code: '<Card className="hover:bg-[var(--color-bg-tertiary)]">x</Card>', errors: [{ messageId: "color" }] },
+    // The library's color of an appearance written by hand: the appearance prop sets it with the
+    // matching text, border and hover colors.
+    { code: '<Text className="text-(--color-text-tertiary)">x</Text>', errors: [{ messageId: "themeColor", data: { cls: "text-(--color-text-tertiary)", name: "Text", props: "tertiary" } }] },
+    { code: '<Row className="bg-[var(--color-bg-filled-danger)]">x</Row>', errors: [{ messageId: "themeColor", data: { cls: "bg-[var(--color-bg-filled-danger)]", name: "Row", props: "danger filled" } }] },
+    { code: '<Row className="border bg-(--color-bg-tertiary) border-(--color-border-tertiary)">x</Row>', errors: [{ messageId: "border" }, { messageId: "themeColor" }] },
+    // A zero where the component has that spacing of its own: the no* prop removes it.
+    { code: '<Button className="p-0">x</Button>', errors: [{ messageId: "noPadding", data: { cls: "p-0", name: "Button" } }] },
+    { code: '<Row className="gap-0">x</Row>', errors: [{ messageId: "noGap", data: { cls: "gap-0", name: "Row" } }] },
+    // The important mark does not hide a class.
+    { code: '<Text className="!text-white/55">x</Text>', errors: [{ messageId: "color", data: { cls: "!text-white/55", name: "Text" } }] },
+    { code: '<Card className="p-4!">x</Card>', errors: [{ messageId: "padding" }] },
+    // A border drawn by a class is reported once, with its color.
+    { code: '<Stack className="border border-white/30">x</Stack>', errors: [{ messageId: "border" }] },
+    // A border color on a component that draws its border from a prop.
+    { code: '<Card className="border-gray-200">x</Card>', errors: [{ messageId: "color" }] },
     // Corners by hand: the shape props follow the size.
     { code: '<Button className="rounded-md">x</Button>', errors: [{ messageId: "radius", data: { cls: "rounded-md", name: "Button" } }] },
     { code: '<Card className="rounded-[4px]">x</Card>', errors: [{ messageId: "radius" }] },

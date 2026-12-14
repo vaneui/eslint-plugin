@@ -64,7 +64,25 @@ const CATALOG = [
     "no-theme-classes",
     "border",
     '<Stack className="border-t">x</Stack>',
-    'The "border-t" class draws a border by hand, so its color ignores the theme and dark mode. Use the borderT prop instead: <Stack borderT>, which takes its color from the appearance.',
+    'The "border-t" class draws a border by hand, so its color comes from other classes, not from the appearance of <Stack>. Use the borderT prop instead: <Stack borderT>.',
+  ],
+  [
+    "no-theme-classes",
+    "themeColor",
+    '<Text className="text-(--color-text-tertiary)">x</Text>',
+    'The "text-(--color-text-tertiary)" class sets one theme color by hand, so the other colors of <Text> (text, border, hover) do not follow it. Use the appearance prop instead: <Text tertiary>.',
+  ],
+  [
+    "no-theme-classes",
+    "noPadding",
+    '<Button className="p-0">x</Button>',
+    'The "p-0" class removes the padding of <Button> by hand, and the theme can no longer bring it back. Use the noPadding prop instead: <Button noPadding>.',
+  ],
+  [
+    "no-theme-classes",
+    "noGap",
+    '<Row className="gap-0">x</Row>',
+    'The "gap-0" class removes the gap of <Row> by hand, and the theme can no longer bring it back. Use the noGap prop instead: <Row noGap>.',
   ],
   [
     "prefer-layout-component",
