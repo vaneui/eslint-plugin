@@ -49,6 +49,39 @@ describe("model", () => {
     assert.ok(row.defaults.has("itemsCenter"));
   });
 
+  it("knows which components size their text with the size prop", () => {
+    const { components } = modelFor(path.join(here, "fixtures", "file.tsx"));
+    for (const name of ["Button", "Text", "Badge", "Input", "Th"]) assert.equal(components.get(name)?.sizesText, true, name);
+    for (const name of ["Row", "Col", "Stack", "Card", "Section", "Overlay"]) assert.equal(components.get(name)?.sizesText, false, name);
+    assert.equal(snapshotModel().components.get("Button")?.sizesText, true);
+  });
+
+  it("reads the class a prop mirrors when the prop adds several, and the show breakpoints", () => {
+    const { components } = modelFor(path.join(here, "fixtures", "file.tsx"));
+    assert.equal(components.get("Text")?.classes.get("truncate"), "truncate");
+    assert.equal(components.get("Text")?.classes.get("text-nowrap"), undefined);
+    assert.equal(components.get("Container")?.classes.get("w-screen"), "wScreen");
+    assert.equal(components.get("Row")?.classes.get("mobile:hidden"), "mobileShow");
+    assert.equal(components.get("Row")?.classes.get("max-mobile:hidden"), "mobileHide");
+  });
+
+  it("knows the classes a component adds whatever its props", () => {
+    const { components } = modelFor(path.join(here, "fixtures", "file.tsx"));
+    assert.ok(components.get("Container")?.builtIn.has("mx-auto"));
+    assert.ok(components.get("Grid3")?.builtIn.has("max-mobile:grid-cols-1"));
+    assert.ok(components.get("PageTitle")?.builtIn.has("text-balance"));
+    // Classes of props, CSS-variable classes and marker classes are not built in.
+    for (const cls of ["flex", "w-full", "items-center", "vane-row", "gap-(--gap)"]) assert.ok(!components.get("Row")?.builtIn.has(cls), cls);
+    assert.ok(snapshotModel().components.get("Container")?.builtIn.has("mx-auto"));
+  });
+
+  it("knows which components an appearance paints a background on", () => {
+    const { components } = modelFor(path.join(here, "fixtures", "file.tsx"));
+    for (const name of ["Row", "Col", "Card", "Button", "Badge"]) assert.equal(components.get(name)?.surface, true, name);
+    for (const name of ["Text", "Title", "Link", "List"]) assert.equal(components.get(name)?.surface, false, name);
+    assert.equal(snapshotModel().components.get("Row")?.surface, true);
+  });
+
   it("applies themeDefaults: a true prop replaces its category's default, a false one drops it", () => {
     const button = /** @type {any} */ (modelFor(path.join(here, "fixtures", "file.tsx")).components.get("Button"));
     const out = defaultsWith(button, { button: { main: { md: true, filled: true, insetRing: false } } });

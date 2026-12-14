@@ -1,14 +1,17 @@
-// prefer-prop: a Tailwind class in className that a VaneUI prop emits on that component.
+// prefer-prop: a Tailwind class in className that a VaneUI prop emits on that component, or one
+// the component always adds.
 
 import { run } from "../helpers.js";
 
-run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack", {
+run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input, Select, Container, Grid3, PageTitle, Title", {
   valid: [
     // Classes no prop emits.
     '<Card className="w-64">x</Card>',
     '<Col className="max-w-prose">x</Col>',
     '<Row className="gap-x-2 px-4">x</Row>',
     '<Text className="tracking-[0.2em]">x</Text>',
+    // Tailwind's own breakpoints are not VaneUI's, with or without the important mark.
+    '<Row className="md:flex-col!">x</Row>',
     // Not a VaneUI element: a plain element, a local component, a component of another package.
     '<div className="min-w-0 flex-1 items-center" />',
     'function Box(p) { return null } <Box className="min-w-0" />',
@@ -22,6 +25,24 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack", {
     "<Row className>x</Row>",
     // The prop's class written with a different value: w-64 is not wFull.
     '<Button className="w-64">x</Button>',
+    // A class paired with a variant of the same setting stays with it: the prop would read like
+    // the HTML hidden attribute next to "dark:block".
+    '<Img src="a.png" alt="" className="hidden dark:block" />',
+    '<Row className="flex md:hidden">x</Row>',
+    // A Select, or an Input with a section, puts className on a wrapper around the field, and
+    // flex1 would go to the field inside: not the same.
+    '<Input startSection={<Search />} className="flex-1" />',
+    '<Input endSection="kg" className="min-w-0" />',
+    '<Select className="flex-1"><option>a</option></Select>',
+    '<Input {...field} className="flex-1" />',
+    // The field's default width is the field's, not the wrapper's.
+    '<Select className="w-full"><option>a</option></Select>',
+    // A class the component adds itself, on a wrapped field: className goes to the wrapper.
+    '<Select className="appearance-none"><option>a</option></Select>',
+    // A breakpoint value the component does not add.
+    '<Grid3 className="max-tablet:grid-cols-1">x</Grid3>',
+    // A prop that adds several classes: only the one its name mirrors stands for it.
+    '<Text className="text-nowrap">x</Text>',
   ],
   invalid: [
     {
@@ -34,12 +55,32 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack", {
     },
     // Other classes stay in className, after the new props.
     { code: '<Col flex1 className="min-w-0 w-64">x</Col>', output: '<Col flex1 minW0 className="w-64">x</Col>', errors: [{ messageId: "useProp" }] },
-    { code: '<Img src="a.png" alt="" className="hidden dark:block" />', output: '<Img src="a.png" alt="" hidden className="dark:block" />', errors: [{ messageId: "useProp" }] },
+    // A variant of another setting does not hold the class back.
+    { code: '<Img src="a.png" alt="" className="hidden dark:opacity-80" />', output: '<Img src="a.png" alt="" hidden className="dark:opacity-80" />', errors: [{ messageId: "useProp" }] },
+    // Without a section, an Input's className and props both go to the field.
+    { code: '<Input className="flex-1" />', output: "<Input flex1 />", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Input" } }] },
+    // Props the wrapper takes (width, shrink, hide and show) still convert on a wrapped field.
+    { code: '<Select className="shrink-0"><option>a</option></Select>', output: "<Select noShrink><option>a</option></Select>", errors: [{ messageId: "useProp" }] },
+    { code: '<Input startSection="https://" className="w-fit" />', output: '<Input startSection="https://" wFit />', errors: [{ messageId: "useProp" }] },
     { code: '<Text className="text-center italic">x</Text>', output: "<Text textCenter italic>x</Text>", errors: 2 },
     { code: '<Button className="rounded-full">x</Button>', output: "<Button pill>x</Button>", errors: [{ messageId: "useProp", data: { cls: "rounded-full", prop: "pill", name: "Button" } }] },
     // The library breakpoints count: max-mobile:, max-tablet:, max-desktop:.
     { code: '<Col className="max-tablet:w-full">x</Col>', output: "<Col tabletWFull>x</Col>", errors: [{ messageId: "useProp", data: { cls: "max-tablet:w-full", prop: "tabletWFull", name: "Col" } }] },
     { code: '<Stack className="max-mobile:hidden">x</Stack>', output: "<Stack mobileHide>x</Stack>", errors: 1 },
+    // Props that add several classes: the class their name mirrors.
+    { code: '<Text className="truncate">x</Text>', output: "<Text truncate>x</Text>", errors: [{ messageId: "useProp", data: { cls: "truncate", prop: "truncate", name: "Text" } }] },
+    { code: '<Container className="w-screen">x</Container>', output: "<Container wScreen>x</Container>", errors: [{ messageId: "useProp", data: { cls: "w-screen", prop: "wScreen", name: "Container" } }] },
+    // The show props: hidden from the breakpoint up.
+    { code: '<Row className="mobile:hidden">x</Row>', output: "<Row mobileShow>x</Row>", errors: [{ messageId: "useProp", data: { cls: "mobile:hidden", prop: "mobileShow", name: "Row" } }] },
+    // Classes the component always adds: removed.
+    { code: '<Container className="mx-auto">x</Container>', output: "<Container>x</Container>", errors: [{ messageId: "builtIn", data: { cls: "mx-auto", prop: "", name: "Container" } }] },
+    { code: '<Grid3 className="max-mobile:grid-cols-1 gap-x-8">x</Grid3>', output: '<Grid3 className="gap-x-8">x</Grid3>', errors: [{ messageId: "builtIn" }] },
+    { code: '<PageTitle className="text-balance italic">x</PageTitle>', output: "<PageTitle italic>x</PageTitle>", errors: [{ messageId: "builtIn" }, { messageId: "useProp" }] },
+    { code: '<Title className={cn("text-balance", big && "w-64")}>x</Title>', output: null, errors: [{ messageId: "builtIn" }] },
+    // The important mark does not hide a class, but the class stays: the mark may guard against
+    // something else.
+    { code: '<Img className="!rounded-none">x</Img>', output: null, errors: [{ messageId: "useProp", data: { cls: "!rounded-none", prop: "sharp", name: "Img" } }] },
+    { code: '<PageTitle className="!text-balance italic">x</PageTitle>', output: '<PageTitle italic className="!text-balance">x</PageTitle>', errors: [{ messageId: "builtIn" }, { messageId: "useProp" }] },
     // The class repeats a default: removed, and no prop is added.
     { code: '<Code className="w-fit">x</Code>', output: "<Code>x</Code>", errors: [{ messageId: "isDefault", data: { cls: "w-fit", prop: "wFit", name: "Code" } }] },
     { code: '<Row className="items-center gap-x-2">x</Row>', output: '<Row className="gap-x-2">x</Row>', errors: [{ messageId: "isDefault" }] },
