@@ -9,6 +9,10 @@ while the version is below 1.0 and a major after it.
 
 ## Unreleased
 
+## 0.2.1
+
+`2026-12-14`
+
 ### Fixed
 
 - `no-double-padding` no longer reports a `Stack` inside a layout box with an appearance, such as
