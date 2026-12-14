@@ -9,6 +9,14 @@ while the version is below 1.0 and a major after it.
 
 ## Unreleased
 
+### Fixed
+
+- `no-double-padding` no longer reports a `Stack` inside a layout box with an appearance, such as
+  `<Container warning>` or `<Col secondary>`: the appearance paints a tinted surface, and the
+  Stack's padding is that surface's inset (0.2.0 reported it when the box had neither `filled`
+  nor a border). A `Stack` with an appearance of its own inside a padded `Card` is no longer
+  reported either. With `ghost` or `transparent` the box paints nothing, and it is still reported.
+
 ## 0.2.0
 
 `2026-12-14`
