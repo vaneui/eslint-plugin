@@ -7,7 +7,7 @@ export default {
     docs: { description: "A Button inside a form needs a type, or it submits the form", url: docs("button-type") },
     schema: [],
     messages: {
-      noType: '<{{name}}> inside a form has no type, so the browser treats it as a submit button. Add type="button", or type="submit" on the one that submits.',
+      noType: 'This <{{name}}> is inside a form and has no type, so clicking it submits the form. Add type="button", or type="submit" if it should submit.',
     },
   },
   create(context) {

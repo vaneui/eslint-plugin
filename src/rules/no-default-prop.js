@@ -8,7 +8,7 @@ export default {
     docs: { description: "Do not repeat a prop that is already the component's default", url: docs("no-default-prop") },
     schema: [],
     messages: {
-      isDefault: "{{prop}} is already the <{{name}}> default: remove it.",
+      isDefault: "Remove the {{prop}} prop: it is already the default for <{{name}}>, so it changes nothing.",
     },
   },
   create(context) {

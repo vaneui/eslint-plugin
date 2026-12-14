@@ -10,7 +10,8 @@ export default {
     docs: { description: "A Card with onClick and no href cannot be reached with the keyboard", url: docs("no-clickable-card") },
     schema: [],
     messages: {
-      clickable: "<Card onClick> renders a div, which the keyboard cannot reach. Give it href for navigation, tag=\"button\" for an action, or put a Button inside.",
+      clickable:
+        'This <Card> has onClick but is neither a link nor a button, so keyboard and screen reader users cannot use it. Use href to open a page, tag="button" for an action, or put a <Button> inside.',
     },
   },
   create(context) {

@@ -84,16 +84,23 @@ Oxlint JS plugins are in alpha. `oxlint --fix` applies the same fixes as ESLint.
 ```
 
 ```text
-1:7   warning  "min-w-0" in className: use the minW0 prop on <Card>        @vaneui/prefer-prop
-1:7   warning  "flex-1" in className: use the flex1 prop on <Card>         @vaneui/prefer-prop
-2:17  error    <Row paddingX paddingY>: only paddingX applies, so there
-               is no vertical padding. Use padding for both               @vaneui/no-conflicting-props
-2:26  warning  itemsCenter is already the <Row> default: remove it        @vaneui/no-default-prop
-3:11  warning  "text-lg" in className: use a size prop on <Text>
-               (xs, sm, md, lg, xl), which also scales its padding,
-               gap and radius                                             @vaneui/no-theme-classes
-4:13  warning  sm is already the <Button> default: remove it              @vaneui/no-default-prop
+1:7   warning  Replace the "min-w-0" class with the minW0 prop: <Card minW0>.
+               @vaneui/prefer-prop
+1:7   warning  Replace the "flex-1" class with the flex1 prop: <Card flex1>.
+               @vaneui/prefer-prop
+2:17  error    <Row paddingX paddingY>: only paddingX applies, so there is no padding
+               at the top and bottom. Use padding to pad all four sides.
+               @vaneui/no-conflicting-props
+2:26  warning  Remove the itemsCenter prop: it is already the default for <Row>, so it
+               changes nothing.  @vaneui/no-default-prop
+3:11  warning  The "text-lg" class sets the font size by hand, so the padding, gap and
+               corners of <Text> no longer match the text. Use a size prop instead
+               (xs, sm, md, lg or xl), e.g. <Text lg>.  @vaneui/no-theme-classes
+4:13  warning  Remove the sm prop: it is already the default for <Button>, so it changes
+               nothing.  @vaneui/no-default-prop
 ```
+
+Each message says what is wrong, what it breaks, and what to write instead.
 
 ```tsx
 // After --fix, the padding suggestion and lg by hand
@@ -115,7 +122,7 @@ Oxlint JS plugins are in alpha. `oxlint --fix` applies the same fixes as ESLint.
 | [`no-default-prop`](#no-default-prop) | ⚠️ | 🔧 | A prop that repeats the component's default |
 | [`no-conflicting-props`](#no-conflicting-props) | ❌ | 💡 | Two props of one category, where only one applies |
 | [`no-theme-classes`](#no-theme-classes) | ⚠️ | | Tailwind colors, font sizes, gap or padding on a VaneUI component |
-| [`prefer-layout-component`](#prefer-layout-component) | ⚠️ | | A plain element with flex or grid classes |
+| [`prefer-layout-component`](#prefer-layout-component) | ⚠️ | | A plain element with flex classes, or a grid of 2 to 6 equal columns |
 | [`no-double-padding`](#no-double-padding) | ⚠️ | | A padded Stack inside a padded surface |
 | [`stacked-row-stretch`](#stacked-row-stretch) | ⚠️ | | A Row that stacks on small screens and shrinks its cards |
 | [`field-has-control`](#field-has-control) | ❌ | | A Field with no control |
@@ -168,11 +175,13 @@ A Tailwind color (`bg-red-500`, `text-white`), font size (`text-lg`), `gap-*` or
 
 ### `prefer-layout-component`
 
-A `div`, `section`, `nav` or other plain element with `flex` or `grid` classes. `Row`, `Col` and `Stack` set the direction, gap and alignment with props, and `Grid2` to `Grid6` collapse to one column on phones. Keep the element with `tag="nav"`.
+A `div`, `section`, `nav` or other plain element laid out with `flex`, or a `grid` of 2 to 6 equal columns (`grid-cols-3`). `Row`, `Col` and `Stack` set the direction, gap and alignment with props, and `Grid2` to `Grid6` collapse to one column on phones. Keep the element with `tag="nav"`. A grid with a custom template, rows or no columns at all (layers stacked in one cell, centering) is left alone.
 
 ```tsx
 <div className="flex flex-col gap-4">   // ⚠️
 <Col>                                    // ✅
+<div className="grid grid-cols-3">      // ⚠️
+<Grid3>                                  // ✅
 ```
 
 ### `no-double-padding`
@@ -231,7 +240,7 @@ A `Card` with `onClick` and no `href` renders a `div`: the keyboard cannot reach
 
 ### `no-nested-interactive`
 
-A link or button inside another link or button: a `Button` in a `Link`, an `IconButton` in a `Card href`. Browsers repair the markup in different ways, and the inner control cannot be reached. Give the outer component `href` and `tag` instead.
+A link or button inside another link or button: a `Button` in a `Link` (VaneUI's, or a router's `Link`, `NextLink` or `RouterLink` with `href` or `to`), an `IconButton` in a `Card href`. Browsers repair the markup in different ways, and the inner control cannot be reached. Give the outer component `href` and `tag` instead.
 
 ```tsx
 <Link href="/docs"><Button>Docs</Button></Link>   // ❌
@@ -267,9 +276,11 @@ For each linted file, the plugin loads the `@vaneui/ui` that file resolves and r
 
 ```bash
 npm install
-npm test           # type check of the JSDoc, the rules, the data model, and an Oxlint run
+npm test           # type check, then every rule's tests, the message catalog, whole files through ESLint and Oxlint
 npm run snapshot   # rewrite src/snapshot.json after updating the @vaneui/ui devDependency
 ```
+
+Each rule has a test file in `tests/rules/` with code it must report and code it must leave alone. `tests/messages.test.js` lists every message word for word. `tests/fixtures/apps/clean.tsx` is idiomatic VaneUI code that must get no report, and `mistakes.tsx` marks each mistake with the rule that must report it.
 
 A false positive or a missing rule: [open an issue](https://github.com/vaneui/eslint-plugin/issues/new/choose) with the code it was run on.
 

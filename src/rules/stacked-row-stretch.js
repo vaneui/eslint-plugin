@@ -19,7 +19,8 @@ export default {
     docs: { description: "A Row that stacks on small screens should stretch its cards, or they shrink and center", url: docs("stacked-row-stretch") },
     schema: [],
     messages: {
-      shrinks: "<Row {{stack}}> keeps itemsCenter, so its <{{child}}> children shrink to their content and center once stacked. Add itemsStretch, or {{wfull}} on the children.",
+      shrinks:
+        "When this <Row {{stack}}> turns into a column, its <{{child}}> children shrink to the width of their content and sit in the middle. Add itemsStretch to the Row so they fill the width, or {{wfull}} to each child.",
     },
   },
   create(context) {

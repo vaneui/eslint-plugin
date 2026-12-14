@@ -9,7 +9,7 @@
 Node 24 (`.nvmrc`).
 
 ```bash
-npm test               # tsc -p . (JSDoc types, strict) + node --test: every rule through RuleTester, the data model, the configs and README, an Oxlint run
+npm test               # tsc -p . (JSDoc types, strict) + node --test: every rule through RuleTester, the message catalog, whole files through ESLint and Oxlint, the data model, the configs and README
 npm run snapshot       # rewrite src/snapshot.json from the @vaneui/ui devDependency
 npm run check:package  # publint --strict
 ```
@@ -27,7 +27,12 @@ src/
 ├── jsx.js            # imports from @vaneui/ui, JSX helpers, className tokens, settings
 └── rules/            # one file per rule; util.js re-exports jsx.js and shared helpers
 scripts/snapshot.mjs
-tests/                # rules.test.js (RuleTester on node:test), model, configs, oxlint; fixtures/
+tests/
+├── rules/<rule>.test.js  # RuleTester on node:test: code the rule must report (invalid) and must leave alone (valid)
+├── messages.test.js      # every message word for word, and the style checks they pass
+├── apps.test.js          # fixtures/apps/clean.tsx gets no report, mistakes.tsx exactly its "expect:" comments
+├── oxlint.test.js        # the same fixtures through oxlint
+└── model.test.js, configs.test.js
 ```
 
 ## Rules for this repo
@@ -39,7 +44,9 @@ tests/                # rules.test.js (RuleTester on node:test), model, configs,
 - **No false positives over coverage.** When a case is ambiguous (a spread, a `className` that is not a static string, a prop with a non-literal value), skip it or report without a fix. Every false positive found in a real project becomes a valid test case.
 - **One fix per element.** `--fix` applies one non-overlapping fix per pass, so a rule that reports several problems on one element gives every report the same fix that solves them all.
 - **Oxlint compatibility.** Use only the rule API Oxlint supports: `context.sourceCode`, `node.parent`, `context.settings`, `context.filename`, fixes and suggestions. `tests/oxlint.test.js` runs the plugin through `oxlint`.
-- **Every rule** has a README section under `### \`rule-name\`` (its `docs.url` points there), a row in the rules table with its level and fix marks, valid and invalid cases in `tests/rules.test.js`, and a CHANGELOG entry. `tests/configs.test.js` checks the README and the configs.
+- **Every rule** has a README section under `### \`rule-name\`` (its `docs.url` points there), a row in the rules table with its level and fix marks, its own `tests/rules/<rule>.test.js` with both code it must report and look-alike code it must not, each message in `tests/messages.test.js`, a marked mistake in `tests/fixtures/apps/mistakes.tsx`, and a CHANGELOG entry. `tests/configs.test.js` checks the README and the configs.
+- **Messages are for the person who reads them in an editor.** Each one says what is wrong in plain words, what it breaks, and the code to write instead, ends with a full stop and names the element. No library internals ("category", "theme node"). `tests/messages.test.js` holds the exact text and checks the style.
+- **Idiomatic code stays clean.** When a rule changes, `tests/fixtures/apps/clean.tsx` (code written the way the VaneUI docs show it) must still get no report.
 - Record every change a user can notice in `CHANGELOG.md` under `Unreleased`.
 
 ## Release policy

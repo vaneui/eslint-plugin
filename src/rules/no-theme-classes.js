@@ -15,10 +15,13 @@ export default {
     docs: { description: "No Tailwind colors, font sizes, gap or padding on VaneUI components: props set them", url: docs("no-theme-classes") },
     schema: [],
     messages: {
-      color: '"{{cls}}" in className: use an appearance prop on <{{name}}> (primary, secondary, accent, success, danger, warning, info) and a variant (filled, outline, ghost).',
-      fontSize: '"{{cls}}" in className: use a size prop on <{{name}}> (xs, sm, md, lg, xl), which also scales its padding, gap and radius.',
-      gap: '"{{cls}}" in className: the gap of <{{name}}> follows its size prop; use gapXs to gapXl for a fixed step, or noGap.',
-      padding: '"{{cls}}" in className: the padding of <{{name}}> follows its size prop; use padding, paddingX or paddingY with a size, or noPadding.',
+      color:
+        'The "{{cls}}" class sets a color by hand, so <{{name}}> ignores the theme and dark mode. Use an appearance prop (accent, success, danger, warning, info...) with filled, outline or ghost, e.g. <{{name}} danger filled>.',
+      fontSize:
+        'The "{{cls}}" class sets the font size by hand, so the padding, gap and corners of <{{name}}> no longer match the text. Use a size prop instead (xs, sm, md, lg or xl), e.g. <{{name}} lg>.',
+      gap: 'The "{{cls}}" class sets the gap by hand, so it no longer follows the size of <{{name}}>. Use a size prop, gapXs to gapXl for a fixed gap, or noGap.',
+      padding:
+        'The "{{cls}}" class sets the padding by hand, so it no longer follows the size of <{{name}}>. Use a size prop, paddingX or paddingY for one direction, or noPadding.',
     },
   },
   create(context) {

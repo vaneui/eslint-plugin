@@ -8,9 +8,9 @@ export default {
     docs: { description: "Use the VaneUI prop instead of a Tailwind class it emits", url: docs("prefer-prop") },
     schema: [],
     messages: {
-      useProp: '"{{cls}}" in className: use the {{prop}} prop on <{{name}}>.',
-      isDefault: '"{{cls}}" in className repeats the <{{name}}> default ({{prop}}): remove it.',
-      alreadySet: '"{{cls}}" in className repeats the {{prop}} prop: remove it.',
+      useProp: 'Replace the "{{cls}}" class with the {{prop}} prop: <{{name}} {{prop}}>.',
+      isDefault: 'Remove the "{{cls}}" class: <{{name}}> already does this by default ({{prop}}).',
+      alreadySet: 'Remove the "{{cls}}" class: the {{prop}} prop on this <{{name}}> already does the same.',
     },
   },
   create(context) {

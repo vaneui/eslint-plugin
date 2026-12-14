@@ -9,7 +9,8 @@ export default {
     docs: { description: "A Field needs a control: a type, a control prop or a child", url: docs("field-has-control") },
     schema: [],
     messages: {
-      noControl: '<Field> with no type, control prop or child renders only its label. Add type="text" (or email, password...), a control prop (textarea, select, checkbox, switch) or put the control inside.',
+      noControl:
+        'This <Field> has no input, so only its label shows. Give it a type (type="email"), a control prop (textarea, select, checkbox, switch, radiogroup) or put the control inside: <Field label="Email"><Input /></Field>.',
     },
   },
   create(context) {

@@ -9,7 +9,8 @@ export default {
     docs: { description: "No padded Stack inside a padded Card, Stack or Card or Modal part", url: docs("no-double-padding") },
     schema: [],
     messages: {
-      double: "<Stack> inside a padded <{{surface}}> adds a second inset, so this block is narrower than its neighbours on a phone. Use <Col>, which has the same gap and no padding.",
+      double:
+        "This <Stack> adds its own padding inside a <{{surface}}> that is already padded, so the content is indented twice and gets narrow on phones. Use <Col>: the same layout without padding.",
     },
   },
   create(context) {

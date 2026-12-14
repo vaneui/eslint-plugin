@@ -1,5 +1,5 @@
 import { MULTI_VALUE_CATEGORIES } from "../model.js";
-import { attrName, attributes, docs, forElements, isTrue, removeAttribute } from "./util.js";
+import { attrName, attributes, categoryLabel, docs, forElements, isTrue, removeAttribute } from "./util.js";
 
 /** @type {import("eslint").Rule.RuleModule} */
 export default {
@@ -9,11 +9,12 @@ export default {
     hasSuggestions: true,
     schema: [],
     messages: {
-      usePadding: "Replace them with padding.",
+      usePadding: "Replace paddingX paddingY with padding.",
       conflict:
-        "<{{name}} {{list}}>: these are all {{category}} props and only {{winner}} applies (the library's order decides, not the JSX order). Keep one.",
-      paddingXY: "<{{name}} paddingX paddingY>: only paddingX applies, so there is no vertical padding. Use padding for both.",
-      reset: "<{{name}} {{list}}>: {{reset}} resets the {{category}} and wins over the side props. Keep one or the other.",
+        "<{{name}} {{list}}>: only {{winner}} applies. A component takes one {{label}}, so the others are ignored whatever their order. Keep only the one you want.",
+      paddingXY:
+        "<{{name}} paddingX paddingY>: only paddingX applies, so there is no padding at the top and bottom. Use padding to pad all four sides.",
+      reset: "<{{name}} {{list}}>: {{reset}} removes the {{label}} on every side, so {{sides}} has no effect. Keep one or the other.",
     },
   },
   create(context) {
@@ -31,7 +32,8 @@ export default {
         const list = props.join(" ");
         if (MULTI_VALUE_CATEGORIES.has(category)) {
           const reset = props.find((p) => /^no[A-Z]/.test(p));
-          if (reset) context.report({ node: attrs[attrs.length - 1], messageId: "reset", data: { name, list, reset, category } });
+          const sides = props.filter((p) => p !== reset).join(" ");
+          if (reset) context.report({ node: attrs[attrs.length - 1], messageId: "reset", data: { name, list, reset, sides, label: categoryLabel(category) } });
           continue;
         }
         const order = info.model.keys[category] ?? [];
@@ -41,7 +43,7 @@ export default {
         context.report({
           node: attrs[attrs.length - 1],
           messageId,
-          data: { name, list, category, winner },
+          data: { name, list, winner, label: categoryLabel(category) },
           suggest:
             messageId === "paddingXY"
               ? [{ messageId: "usePadding", fix: (fixer) => [fixer.replaceText(attrs[0], "padding"), /** @type {import("eslint").Rule.Fix} */ (removeAttribute(context, attrs[1])(fixer))] }]
