@@ -9,6 +9,10 @@ while the version is below 1.0 and a major after it.
 
 ## Unreleased
 
+## 0.2.0
+
+`2026-12-14`
+
 ### Added
 
 - `no-default-prop` and `prefer-prop` read the ThemeProviders of the project. Inside a provider in
