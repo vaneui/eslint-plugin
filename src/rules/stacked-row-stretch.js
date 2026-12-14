@@ -1,0 +1,46 @@
+import { childElements, classTokens, componentOf, docs, forElements, has } from "./util.js";
+
+const STACK_PROPS = ["mobileStack", "tabletStack", "desktopStack"];
+const ALIGN_PROPS = ["itemsStretch", "itemsStart", "itemsEnd", "itemsBaseline"];
+// Children that should fill the width once the row stacks.
+const FILL = new Set(["Card", "Stack", "Col", "Section", "Grid2", "Grid3", "Grid4", "Grid5", "Grid6", "Field", "Input", "Textarea", "Select", "Table", "Alert"]);
+// The widths each *WFull prop covers: desktopWFull is full width below 1280px, so also below 1024 and 768.
+/** @type {Record<string, string[]>} */
+const COVERS = {
+  mobileStack: ["mobileWFull", "tabletWFull", "desktopWFull"],
+  tabletStack: ["tabletWFull", "desktopWFull"],
+  desktopStack: ["desktopWFull"],
+};
+
+/** @type {import("eslint").Rule.RuleModule} */
+export default {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A Row that stacks on small screens should stretch its cards, or they shrink and center", url: docs("stacked-row-stretch") },
+    schema: [],
+    messages: {
+      shrinks: "<Row {{stack}}> keeps itemsCenter, so its <{{child}}> children shrink to their content and center once stacked. Add itemsStretch, or {{wfull}} on the children.",
+    },
+  },
+  create(context) {
+    return forElements(context, ({ opening, element, name, info }) => {
+      if (name !== "Row") return;
+      const stack = STACK_PROPS.find((p) => has(opening, p));
+      if (!stack || ALIGN_PROPS.some((p) => has(opening, p))) return;
+      if (classTokens(opening).tokens.some((t) => /(?:^|:)items-/.test(t))) return;
+      const covers = COVERS[stack];
+      const shrink = childElements(element).filter((k) => {
+        const child = componentOf(info, k.openingElement);
+        if (!child || !FILL.has(child)) return false;
+        if (has(k.openingElement, "wFull") || covers.some((p) => has(k.openingElement, p))) return false;
+        return !classTokens(k.openingElement).tokens.includes("w-full");
+      });
+      if (!shrink.length) return;
+      context.report({
+        node: opening,
+        messageId: "shrinks",
+        data: { stack, child: componentOf(info, shrink[0].openingElement) ?? "", wfull: covers[0] },
+      });
+    });
+  },
+};

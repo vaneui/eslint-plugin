@@ -1,1 +1,278 @@
-# eslint-plugin
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme-banner-dark.png">
+  <img alt="VaneUI ESLint plugin: lint rules that know VaneUI props. On the left, component code with four lines marked; on the right, the lint report for them: a Tailwind class that has a prop and a repeated default (both fixed by --fix), paddingX with paddingY where only one applies, and an IconButton without a name." src=".github/assets/readme-banner-light.png">
+</picture>
+
+# @vaneui/eslint-plugin
+
+[![npm version](https://img.shields.io/npm/v/%40vaneui/eslint-plugin.svg?style=flat)](https://www.npmjs.com/package/@vaneui/eslint-plugin)
+[![tests](https://img.shields.io/github/actions/workflow/status/vaneui/eslint-plugin/npm-publish.yml?branch=main&label=tests&style=flat)](https://github.com/vaneui/eslint-plugin/actions/workflows/npm-publish.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat)](https://github.com/vaneui/eslint-plugin/blob/main/LICENSE)
+[![ESLint 9+](https://img.shields.io/badge/ESLint-9%2B-4b32c3.svg?style=flat)](https://eslint.org/)
+[![Oxlint](https://img.shields.io/badge/Oxlint-JS%20plugin-blue.svg?style=flat)](https://oxc.rs/docs/guide/usage/linter/js-plugins)
+[![VaneUI](https://img.shields.io/npm/v/%40vaneui/ui.svg?style=flat&label=%40vaneui%2Fui)](https://www.npmjs.com/package/@vaneui/ui)
+
+Lint rules for code that uses [`@vaneui/ui`](https://vaneui.com): a Tailwind class where a boolean prop exists, a prop that repeats a default, two props of one category where only one applies, and the layout and accessibility mistakes that are easy to miss in review. Most reports fix themselves with `--fix`.
+
+The rules read the `@vaneui/ui` your project has installed: its components, their defaults, prop categories and the classes each prop emits. A new release of the library needs no new release of the plugin. Without an installed copy, the rules use the data of the release the plugin was published with.
+
+The same rules run in ESLint (9 and later, flat config) and in Oxlint as a JS plugin. They also help coding agents: the messages name the prop to use, so an agent can fix its own code in one round.
+
+**[VaneUI docs](https://vaneui.com/docs)** · **[Installation](https://vaneui.com/docs/getting-started/installation)** · **[vaneui.com](https://vaneui.com)** · **[hello@vaneui.com](mailto:hello@vaneui.com)**
+
+## Installation
+
+```bash
+npm install --save-dev @vaneui/eslint-plugin
+```
+
+### ESLint
+
+```js
+// eslint.config.js
+import vaneui from "@vaneui/eslint-plugin";
+
+export default [
+  // ...your other configs, with a parser for JSX or TSX
+  vaneui.configs.recommended,
+];
+```
+
+`recommended` reports the style rules as warnings and the bugs as errors. `strict` reports all of them as errors. To pick rules one by one, register the plugin and set them yourself:
+
+```js
+import vaneui from "@vaneui/eslint-plugin";
+
+export default [
+  {
+    plugins: { "@vaneui": vaneui },
+    rules: {
+      "@vaneui/prefer-prop": "error",
+      "@vaneui/no-conflicting-props": "error",
+    },
+  },
+];
+```
+
+### Oxlint
+
+```jsonc
+// .oxlintrc.json
+{
+  "jsPlugins": ["@vaneui/eslint-plugin"],
+  "rules": {
+    "@vaneui/prefer-prop": "warn",
+    "@vaneui/no-default-prop": "warn",
+    "@vaneui/no-conflicting-props": "error",
+    "@vaneui/accessible-name": "error"
+  }
+}
+```
+
+Oxlint JS plugins are in alpha. `oxlint --fix` applies the same fixes as ESLint.
+
+## What it reports
+
+```tsx
+// Before
+<Card className="min-w-0 flex-1">
+  <Row paddingX paddingY itemsCenter>
+    <Text className="text-lg">Revenue</Text>
+    <Button sm>Export</Button>
+  </Row>
+</Card>
+```
+
+```text
+1:7   warning  "min-w-0" in className: use the minW0 prop on <Card>        @vaneui/prefer-prop
+1:7   warning  "flex-1" in className: use the flex1 prop on <Card>         @vaneui/prefer-prop
+2:17  error    <Row paddingX paddingY>: only paddingX applies, so there
+               is no vertical padding. Use padding for both               @vaneui/no-conflicting-props
+2:26  warning  itemsCenter is already the <Row> default: remove it        @vaneui/no-default-prop
+3:11  warning  "text-lg" in className: use a size prop on <Text>
+               (xs, sm, md, lg, xl), which also scales its padding,
+               gap and radius                                             @vaneui/no-theme-classes
+4:13  warning  sm is already the <Button> default: remove it              @vaneui/no-default-prop
+```
+
+```tsx
+// After --fix, the padding suggestion and lg by hand
+<Card minW0 flex1>
+  <Row padding>
+    <Text lg>Revenue</Text>
+    <Button>Export</Button>
+  </Row>
+</Card>
+```
+
+## Rules
+
+✅ in `recommended`, as a warning (⚠️) or an error (❌). 🔧 fixed by `--fix`. 💡 has an editor suggestion.
+
+| Rule | | | Reports |
+|------|---|---|---------|
+| [`prefer-prop`](#prefer-prop) | ⚠️ | 🔧 | A Tailwind class that a VaneUI prop emits |
+| [`no-default-prop`](#no-default-prop) | ⚠️ | 🔧 | A prop that repeats the component's default |
+| [`no-conflicting-props`](#no-conflicting-props) | ❌ | 💡 | Two props of one category, where only one applies |
+| [`no-theme-classes`](#no-theme-classes) | ⚠️ | | Tailwind colors, font sizes, gap or padding on a VaneUI component |
+| [`prefer-layout-component`](#prefer-layout-component) | ⚠️ | | A plain element with flex or grid classes |
+| [`no-double-padding`](#no-double-padding) | ⚠️ | | A padded Stack inside a padded surface |
+| [`stacked-row-stretch`](#stacked-row-stretch) | ⚠️ | | A Row that stacks on small screens and shrinks its cards |
+| [`field-has-control`](#field-has-control) | ❌ | | A Field with no control |
+| [`accessible-name`](#accessible-name) | ❌ | | IconButton, Spinner or Progress without a name |
+| [`button-type`](#button-type) | ❌ | | A Button in a form without a type |
+| [`no-clickable-card`](#no-clickable-card) | ❌ | | A Card with onClick that the keyboard cannot reach |
+| [`no-nested-interactive`](#no-nested-interactive) | ❌ | | A link or button inside another link or button |
+
+Only elements imported from `@vaneui/ui` (or `@vaneui/ui/<component>`) are checked, also under another name (`import { Button as B }`) or a namespace (`<V.Button>`). A component of your own named `Button` is left alone.
+
+### `prefer-prop`
+
+A class in `className` that a VaneUI prop emits on that component: `items-center`, `min-w-0`, `flex-1`, `text-center`, `rounded-full`, `max-mobile:hidden` (`mobileHide`) and about 160 others, each on the components that take its prop. The prop keeps the code shorter, and the class can fight the theme. The fix moves every such class to its prop in one step. A class that repeats the default, or a prop already set, is removed.
+
+```tsx
+<Row className="items-start flex-wrap">     // ⚠️
+<Row itemsStart flexWrap>                   // ✅
+```
+
+No fix is offered when `className` is not a plain string (`cn(...)`, a template), or when another prop of the same category is set: the class may override it on purpose.
+
+### `no-default-prop`
+
+A prop that is already the component's default, such as `<Button sm>`, `<Row itemsCenter>` or `<Th fontMedium>`. The defaults come from the installed library, with your `themeDefaults` applied (see [Settings](#settings)). The fix removes the prop.
+
+```tsx
+<Button sm primary outline>Save</Button>    // ⚠️
+<Button>Save</Button>                       // ✅
+```
+
+### `no-conflicting-props`
+
+Props of one category are exclusive: a component takes one size, one appearance, one variant, one padding. With two, the library's order decides which applies, not the order in the JSX, and the other is ignored. `paddingX paddingY` is the common case: only `paddingX` applies, so the element has no vertical padding. The suggestion replaces both with `padding`.
+
+```tsx
+<Text xs lg>          // ❌ only xs applies
+<Row paddingX paddingY>  // ❌ no vertical padding; use padding
+<Card noBorder borderT>  // ❌ noBorder wins over the side
+<Card borderT borderB>   // ✅ border sides and margin sides combine
+```
+
+### `no-theme-classes`
+
+A Tailwind color (`bg-red-500`, `text-white`), font size (`text-lg`), `gap-*` or `p-*` on a VaneUI component. These are set by the appearance, variant and size props, which also scale the padding, gap and radius together. Layout utilities that have no prop (`w-64`, `px-4`, `tracking-wide`) are fine.
+
+```tsx
+<Button className="bg-green-600 text-white">   // ⚠️
+<Button success filled>                        // ✅
+```
+
+### `prefer-layout-component`
+
+A `div`, `section`, `nav` or other plain element with `flex` or `grid` classes. `Row`, `Col` and `Stack` set the direction, gap and alignment with props, and `Grid2` to `Grid6` collapse to one column on phones. Keep the element with `tag="nav"`.
+
+```tsx
+<div className="flex flex-col gap-4">   // ⚠️
+<Col>                                    // ✅
+```
+
+### `no-double-padding`
+
+A `Stack` (padded by default) inside a padded `Card`, `Stack`, or a Card or Modal part. The two insets add up, and on a phone the block is narrower than its neighbours. `Col` has the same gap and no padding.
+
+```tsx
+<Card><Stack>...</Stack></Card>   // ⚠️
+<Card><Col>...</Col></Card>       // ✅
+```
+
+### `stacked-row-stretch`
+
+A `Row` with `mobileStack`, `tabletStack` or `desktopStack` keeps its default `itemsCenter`, so once it stacks, the cards in it shrink to their content and center. Add `itemsStretch` to the Row, or a matching `*WFull` prop to the children.
+
+```tsx
+<Row tabletStack><Card>...</Card><Card>...</Card></Row>                // ⚠️
+<Row tabletStack itemsStretch><Card>...</Card><Card>...</Card></Row>   // ✅
+```
+
+### `field-has-control`
+
+A `Field` with no `type`, no control prop (`textarea`, `select`, `checkbox`, `switch`, ...) and no child renders only its label.
+
+```tsx
+<Field label="Email" />               // ❌
+<Field type="email" label="Email" />  // ✅
+```
+
+### `accessible-name`
+
+An `IconButton` with no text, `aria-label`, `aria-labelledby` or `title`, and a `Spinner` or `Progress` without `aria-label`: screen readers announce only "button" or nothing. `ModalCloseButton` is named "Close" by the library, and `Progress scrollProgress` is decorative.
+
+```tsx
+<IconButton><Trash /></IconButton>                     // ❌
+<IconButton aria-label="Delete"><Trash /></IconButton> // ✅
+```
+
+### `button-type`
+
+A `Button` or `IconButton` inside a `form` (or a component with `tag="form"`) without `type`. The browser treats it as a submit button, so a click on Cancel submits the form. A link button (`href`) is fine.
+
+```tsx
+<form><Button onClick={cancel}>Cancel</Button></form>               // ❌
+<form><Button type="button" onClick={cancel}>Cancel</Button></form> // ✅
+```
+
+### `no-clickable-card`
+
+A `Card` with `onClick` and no `href` renders a `div`: the keyboard cannot reach it and screen readers do not announce it as a control. Use `href` to navigate, `tag="button"` for an action, or put a `Button` inside.
+
+```tsx
+<Card onClick={() => go("/x")}>   // ❌
+<Card href="/x">                   // ✅
+```
+
+### `no-nested-interactive`
+
+A link or button inside another link or button: a `Button` in a `Link`, an `IconButton` in a `Card href`. Browsers repair the markup in different ways, and the inner control cannot be reached. Give the outer component `href` and `tag` instead.
+
+```tsx
+<Link href="/docs"><Button>Docs</Button></Link>   // ❌
+<Button href="/docs" tag={NextLink}>Docs</Button> // ✅
+```
+
+## Settings
+
+```js
+export default [
+  vaneui.configs.recommended,
+  {
+    settings: {
+      vaneui: {
+        // Packages that re-export @vaneui/ui components, checked like @vaneui/ui itself.
+        importSources: ["@acme/ui"],
+        // The themeDefaults you pass to ThemeProvider, so no-default-prop and prefer-prop
+        // know your defaults: here a Button is md and filled.
+        themeDefaults: { button: { main: { md: true, filled: true } } },
+      },
+    },
+  },
+];
+```
+
+`themeDefaults` takes the same object as the `ThemeProvider` prop: the flat form for `badge`, `text` or `row`, and the nested form for `button.main`, `card.header` and the other parts.
+
+## How the rules know the library
+
+For each linted file, the plugin loads the `@vaneui/ui` that file resolves and reads its `defaultTheme` and `ComponentKeys`: every component's theme node, its defaults, its prop categories and, for each prop, the classes it adds. That is read once per installed copy (about 150ms). If the library cannot be loaded, the rules use a snapshot of the release the plugin was published with (`src/snapshot.json`).
+
+## Contributing
+
+```bash
+npm install
+npm test           # type check of the JSDoc, the rules, the data model, and an Oxlint run
+npm run snapshot   # rewrite src/snapshot.json after updating the @vaneui/ui devDependency
+```
+
+A false positive or a missing rule: [open an issue](https://github.com/vaneui/eslint-plugin/issues/new/choose) with the code it was run on.
+
+## License
+
+[MIT](LICENSE)

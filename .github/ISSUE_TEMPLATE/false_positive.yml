@@ -1,0 +1,40 @@
+name: Wrong report or fix
+description: A rule reports code that is fine, misses a problem, or its fix breaks the code
+labels: ["bug", "false positive"]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      placeholder: "@vaneui/prefer-prop"
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code
+      description: The smallest JSX or TSX the rule runs on, with its imports.
+      render: tsx
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happens
+      description: The message you get (or the fix it makes), and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: From `npm ls @vaneui/eslint-plugin @vaneui/ui eslint` (or oxlint).
+      placeholder: "@vaneui/eslint-plugin 0.1.0, @vaneui/ui 1.10.2, eslint 10.17.0"
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings
+      description: Your settings.vaneui (importSources, themeDefaults), if you set any.
+      render: js

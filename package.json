@@ -1,0 +1,75 @@
+{
+  "name": "@vaneui/eslint-plugin",
+  "version": "0.1.0",
+  "description": "ESLint and Oxlint rules for @vaneui/ui code: Tailwind classes that have a prop, props that repeat a default, conflicting props, and layout and accessibility mistakes. Rules read the installed @vaneui/ui, most fix themselves.",
+  "author": "VaneUI <hello@vaneui.com> (https://vaneui.com)",
+  "license": "MIT",
+  "homepage": "https://vaneui.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vaneui/eslint-plugin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vaneui/eslint-plugin/issues"
+  },
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "oxlint",
+    "lint",
+    "react",
+    "jsx",
+    "tailwindcss",
+    "design-system",
+    "accessibility",
+    "vaneui"
+  ],
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "snapshot": "node scripts/snapshot.mjs",
+    "type-check": "tsc -p .",
+    "test": "npm run type-check && node --test \"tests/**/*.test.js\"",
+    "check:package": "publint --strict"
+  },
+  "peerDependencies": {
+    "@vaneui/ui": "^1.0.0",
+    "eslint": ">=9.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@vaneui/ui": {
+      "optional": true
+    },
+    "eslint": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/estree-jsx": "^1.0.5",
+    "@types/node": "^24.0.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "@vaneui/ui": "^1.10.2",
+    "eslint": "^10.17.0",
+    "oxlint": "^1.97.0",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3"
+  }
+}

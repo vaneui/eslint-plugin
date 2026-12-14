@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+*.tgz
+*.log
+.DS_Store
+
+# Claude Code personal settings and worktrees (per machine, not shared)
+.claude/settings.local.json
+.claude/worktrees/
