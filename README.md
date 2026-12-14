@@ -243,7 +243,7 @@ A `Stack` (padded by default) inside a padded `Card`, `Stack`, or a Card or Moda
 <Stack><Col filled secondary><Stack>...</Stack></Col></Stack> // ✅ the inner Stack pads the filled box
 ```
 
-A filled or bordered component between the two (`filled`, `border`, `borderT`...), or one that draws a box with classes (`border`, `bg-*`, `shadow`, `ring`), is a box of its own, and the Stack is its padding, so nothing is reported. Neither is a Stack that is such a box itself.
+A filled or bordered component between the two (`filled`, `border`, `borderT`...), a layout component with an appearance (`<Container warning>`, `<Col secondary>`: it paints a tinted surface unless it is `ghost` or `transparent`), or one that draws a box with classes (`border`, `bg-*`, `shadow`, `ring`), is a box of its own, and the Stack is its padding, so nothing is reported. Neither is a Stack that is such a box itself.
 
 ### `stacked-row-stretch`
 
