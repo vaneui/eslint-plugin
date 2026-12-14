@@ -9,6 +9,10 @@ while the version is below 1.0 and a major after it.
 
 ## Unreleased
 
+## 0.1.0
+
+`2026-12-14`
+
 ### Added
 
 - The first release: twelve rules for code that uses `@vaneui/ui`, in ESLint 9 and later (flat
