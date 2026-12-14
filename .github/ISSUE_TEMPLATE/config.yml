@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: VaneUI docs
+    url: https://vaneui.com/docs
+    about: Setup guides, a page for every component and the props reference.
+  - name: A bug in a component
+    url: https://github.com/vaneui/vaneui/issues/new/choose
+    about: Something renders or behaves differently from the docs.
+  - name: Report a security problem
+    url: https://github.com/vaneui/.github/blob/main/SECURITY.md
+    about: Please do not open a public issue for a vulnerability.

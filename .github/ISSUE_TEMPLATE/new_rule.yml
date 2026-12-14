@@ -1,0 +1,23 @@
+name: New rule
+description: A mistake in VaneUI code that a rule could catch
+labels: ["enhancement", "new rule"]
+body:
+  - type: textarea
+    id: wrong
+    attributes:
+      label: Code that should be reported
+      render: tsx
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: The code it should become
+      render: tsx
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is a problem
+      description: What goes wrong on the page, for which users, or in review.
+    validations:
+      required: true
