@@ -9,6 +9,15 @@ while the version is below 1.0 and a major after it.
 
 ## Unreleased
 
+## 0.2.2
+
+`2026-12-14`
+
+### Fixed
+
+- The package page on npmjs.com shows the README again. 0.2.1 has none, because npm recorded an
+  alpha of the same commit after it. The code is the same as in 0.2.1.
+
 ## 0.2.1
 
 `2026-12-14`
