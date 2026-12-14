@@ -215,7 +215,7 @@ A Tailwind color (`bg-red-500`, `text-white`), font size (`text-lg`), `gap-*`, `
 <Button noPadding>                             // ✅
 ```
 
-- The library's color of an appearance in a background or text class (`bg-(--color-bg-tertiary)`, `text-(--color-text-filled-danger)`) is reported with the appearance prop that sets it. Other variables (your own, a border or ring color, a tint such as `/50`) are left alone.
+- The library's color of an appearance in a background or text class (`bg-(--color-bg-tertiary)` on a `Row`, `text-(--color-text-tertiary)` on a `Text`) is reported with the appearance prop that sets it. A text color is reported only on components whose appearance colors nothing but the text (`Text`, `Title`, `Link`...): on a `Row` the appearance would paint a background as well. Other variables (your own, a border or ring color, a tint such as `/50`) are left alone.
 - A border color is reported only on a component that draws a border from its props, and a border drawn by a class is reported once, with its color.
 - `p-0` and `gap-0` are reported where the component has that spacing of its own, with `noPadding` or `noGap`. Elsewhere they change nothing a prop would.
 - A class that follows another element (`group-hover:`, `peer-checked:`, `in-focus:`) is left alone: no prop can say that.

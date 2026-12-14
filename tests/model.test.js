@@ -75,6 +75,13 @@ describe("model", () => {
     assert.ok(snapshotModel().components.get("Container")?.builtIn.has("mx-auto"));
   });
 
+  it("knows which components an appearance paints a background on", () => {
+    const { components } = modelFor(path.join(here, "fixtures", "file.tsx"));
+    for (const name of ["Row", "Col", "Card", "Button", "Badge"]) assert.equal(components.get(name)?.surface, true, name);
+    for (const name of ["Text", "Title", "Link", "List"]) assert.equal(components.get(name)?.surface, false, name);
+    assert.equal(snapshotModel().components.get("Row")?.surface, true);
+  });
+
   it("applies themeDefaults: a true prop replaces its category's default, a false one drops it", () => {
     const button = /** @type {any} */ (modelFor(path.join(here, "fixtures", "file.tsx")).components.get("Button"));
     const out = defaultsWith(button, { button: { main: { md: true, filled: true, insetRing: false } } });

@@ -15,6 +15,7 @@ import { createRequire } from "node:module";
  * @property {Map<string, string>} classes Tailwind class -> the prop that emits it.
  * @property {boolean} sizesText Its size prop sets its font size (with padding, gap and radius).
  * @property {Set<string>} builtIn Classes it always renders, whatever its props.
+ * @property {boolean} surface An appearance paints its background, not only its text.
  */
 
 /**
@@ -33,6 +34,7 @@ import { createRequire } from "node:module";
  * @property {string[]} [noClass] Props of those categories that do not emit their class from
  *   `classes` on this component.
  * @property {true} [text] Its size prop sets its font size: it renders a `--fs` font-size class.
+ * @property {true} [surface] An appearance paints its background: it renders a `bg-` class.
  * @property {string[]} [builtIn] Plain classes it renders with every prop off and that no single
  *   prop removes.
  */
@@ -183,6 +185,26 @@ function sizesText(node) {
 }
 
 /**
+ * Whether an appearance paints the node's background, not only its text: its classes with its
+ * defaults and an appearance include a `bg-` class.
+ * @param {ThemeNode} node
+ * @param {readonly string[]} appearances
+ */
+function paintsSurface(node, appearances) {
+  try {
+    /** @type {Record<string, boolean>} */
+    const on = {};
+    for (const [k, v] of Object.entries(node.defaults ?? {})) if (v === true && !appearances.includes(k)) on[k] = true;
+    const appearance = appearances.find((p) => p !== "inheritAppearance");
+    if (!appearance) return false;
+    on[appearance] = true;
+    return node.getClasses(on).some((cls) => /(?:^|:)bg-/.test(cls));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Builds the snapshot form of the model from the loaded library module.
  * @param {Record<string, any>} ui
  * @param {string} version
@@ -222,6 +244,7 @@ export function snapshotFromLibrary(ui, version) {
     /** @type {SnapshotComponent} */
     const entry = { theme: found.path, defaults, categories };
     if (sizesText(node)) entry.text = true;
+    if (categories.includes("appearance") && paintsSurface(node, keys.appearance)) entry.surface = true;
     const builtIn = builtInClasses(node, [...props]);
     if (builtIn.length) entry.builtIn = builtIn;
     components[name] = entry;
@@ -251,7 +274,7 @@ function modelFromSnapshot(snap, source) {
     /** @type {Map<string, string>} */
     const classes = new Map();
     for (const [cls, prop] of Object.entries(snap.classes)) if (categories.has(prop) && !noClass.has(prop)) classes.set(cls, prop);
-    components.set(name, { theme: c.theme, defaults: new Set(c.defaults), categories, classes, sizesText: c.text === true, builtIn: new Set(c.builtIn) });
+    components.set(name, { theme: c.theme, defaults: new Set(c.defaults), categories, classes, sizesText: c.text === true, builtIn: new Set(c.builtIn), surface: c.surface === true });
   }
   return { version: snap.version, source, components, keys: snap.keys };
 }

@@ -37,7 +37,8 @@ while the version is below 1.0 and a major after it.
 - `no-theme-classes` reports corner radius classes (`rounded-lg`) on components with shape props,
   border classes (`border`, `border-t`) on components with the matching prop (once, with their
   color), the library's color of an appearance in a background or text class
-  (`text-(--color-text-tertiary)` is `tertiary`), `p-0` and `gap-0` where the component has that
+  (`text-(--color-text-tertiary)` on a `Text` is `tertiary`; a text color only where the appearance
+  colors nothing else), `p-0` and `gap-0` where the component has that
   spacing of its own (`noPadding`, `noGap`), and classes with the important mark (`!p-4`).
 - `accessible-name` reports an `Input`, `Textarea` or `Select` with no label (a placeholder is not
   one) and a `SegmentedControl` with no name. A field in a `Field` or `Label`, in a `<label>`, with

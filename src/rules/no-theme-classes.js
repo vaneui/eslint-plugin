@@ -105,8 +105,10 @@ export default {
           const kind = theme[2] ?? theme[5];
           const filled = theme[3] ?? theme[6];
           const appearance = /** @type {string} */ (theme[4] ?? theme[7]);
-          // Only a color of an appearance the component takes, in a class of its own kind.
+          // Only a color of an appearance the component takes, in a class of its own kind. On a
+          // component whose appearance paints a background too, a text color alone is not it.
           if (kind !== theme[1] || comp.categories.get(appearance) !== "appearance") continue;
+          if (kind === "text" && comp.surface) continue;
           if (filled && !comp.categories.has("filled")) continue;
           if (!seen.has("color")) context.report({ node: attr, messageId: "themeColor", data: { cls: token, name, props: filled ? `${appearance} filled` : appearance } });
           seen.add("color");

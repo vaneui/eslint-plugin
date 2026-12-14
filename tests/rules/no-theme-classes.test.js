@@ -50,6 +50,9 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
     '<Row className="border-(--color-text-primary)">x</Row>',
     '<Row className="bg-(--color-bg-tertiary)/50">x</Row>',
     '<Row className="bg-(--color-text-primary)">x</Row>',
+    // A text color on a component whose appearance would paint its background too.
+    '<Row className="text-(--color-text-tertiary)">x</Row>',
+    '<Col className="text-(--color-text-accent)">x</Col>',
     // A filled color on a component that cannot be filled.
     '<Breadcrumb className="bg-(--color-bg-filled-primary)">x</Breadcrumb>',
     '<Row className="ring-2 ring-(--color-border-accent)">x</Row>',
