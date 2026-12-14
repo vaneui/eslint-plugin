@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { MULTI_VALUE_CATEGORIES } from "./model.js";
+import { componentOf } from "./jsx.js";
 
 /**
  * A `themeDefaults` value as far as the rules can read it: booleans, objects of them, and
@@ -41,6 +42,20 @@ import { MULTI_VALUE_CATEGORIES } from "./model.js";
  * @property {boolean} scoped It wraps only elements written in its own file (and the components
  *   they render): nothing it renders comes from the props of the component around it, such as
  *   `children`. A scoped provider reaches only the files its file imports.
+ * @property {boolean} [local] It renders a component or calls a function declared in its own
+ *   file, so it may wrap elements written elsewhere in that file. Set for the linted file only.
+ */
+
+/**
+ * A VaneUI component that hands its size (or more) to the components inside it, such as a Field
+ * or a Label around an Input.
+ * @typedef {object} Passer
+ * @property {string} name The component, as `PASSED_DOWN` names it.
+ * @property {any} element The JSX element (only for the linted file).
+ * @property {string[]} attrs Its attribute names.
+ * @property {boolean} spread It has a spread attribute.
+ * @property {boolean} scoped As on `Provider`.
+ * @property {boolean} [local] As on `Provider`.
  */
 
 /**
@@ -51,6 +66,7 @@ import { MULTI_VALUE_CATEGORIES } from "./model.js";
  * @property {Map<string, { source: string, imported: string }>} imports
  * @property {Map<string, { local?: string, node?: any, from?: { source: string, imported: string } }>} exports
  * @property {Provider[]} providers
+ * @property {Passer[]} passers
  */
 
 /** @type {Value} */
@@ -60,6 +76,28 @@ const EMPTY = { kind: "object", entries: new Map(), open: false };
 
 const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;
 const MAYBE_PROVIDER = /themeDefaults|themeOverride|ThemeProvider/;
+const MAYBE_PASSER = /\b(?:Field|Label|RadioGroup|AvatarGroup|SegmentedControl|Accordion)\b/;
+
+/**
+ * What a component hands to the VaneUI components inside it through React context: a Field or a
+ * Label its size to the form controls, a RadioGroup to its Radios, an AvatarGroup to its Avatars,
+ * a SegmentedControl its size, appearance, variant and shape to its segments, an Accordion its
+ * size to its items. The child's own prop wins, so a prop there that matches what it would get is
+ * the repeat, and one that matches its own default may not be. `mode` says what the parent
+ * passes: `resolved` its value whether set on it or its default, `changed` what is set on it or
+ * what a ThemeProvider changed, `explicit` only what is set on it.
+ * @type {Record<string, { to: string[], categories: string[], mode: "resolved" | "changed" | "explicit" }>}
+ */
+export const PASSED_DOWN = {
+  Field: { to: ["Label", "Input", "Select", "Textarea", "Checkbox", "Switch", "Radio", "RadioGroup", "SegmentedControl"], categories: ["size"], mode: "resolved" },
+  Label: { to: ["Input", "Select", "Textarea", "Checkbox", "Switch", "Radio", "RadioGroup", "SegmentedControl"], categories: ["size"], mode: "resolved" },
+  RadioGroup: { to: ["Radio"], categories: ["size"], mode: "explicit" },
+  AvatarGroup: { to: ["Avatar"], categories: ["size"], mode: "resolved" },
+  SegmentedControl: { to: ["SegmentedControlItem"], categories: ["size", "appearance", "variant", "shape"], mode: "changed" },
+  Accordion: { to: ["AccordionItem"], categories: ["size"], mode: "changed" },
+};
+/** Components that take something from a parent in `PASSED_DOWN`. */
+const RECEIVERS = new Set(Object.values(PASSED_DOWN).flatMap((p) => p.to));
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", "coverage", "storybook-static"]);
 const EXTENSIONS = [".tsx", ".ts", ".jsx", ".js", ".mjs", ".cjs", ".mts", ".cts"];
 const MAX_FILES = 20000;
@@ -141,9 +179,11 @@ export function indexEstree(ast, file, sources) {
   /** @type {Map<string, any>} */
   const functions = new Map();
   /** @type {FileIndex} */
-  const index = { file, adapter: estree, consts: new Map(), imports: new Map(), exports: new Map(), providers: [] };
+  const index = { file, adapter: estree, consts: new Map(), imports: new Map(), exports: new Map(), providers: [], passers: [] };
   /** @type {Set<string>} */
   const providerTags = new Set(["ThemeProvider"]);
+  /** @type {Map<string, string>} Local name -> the component of a parent in PASSED_DOWN. */
+  const passerTags = new Map();
   /** @type {any[]} */
   const openings = [];
 
@@ -156,6 +196,7 @@ export function indexEstree(ast, file, sources) {
           const imported = s.type === "ImportDefaultSpecifier" ? "default" : s.type === "ImportNamespaceSpecifier" ? "*" : s.imported.type === "Identifier" ? s.imported.name : String(s.imported.value);
           index.imports.set(s.local.name, { source: node.source.value, imported });
           if (imported === "ThemeProvider" && isVaneSource(node.source.value, sources)) providerTags.add(s.local.name);
+          if (PASSED_DOWN[imported] && isVaneSource(node.source.value, sources)) passerTags.set(s.local.name, imported);
         }
         break;
       case "VariableDeclarator":
@@ -241,10 +282,55 @@ export function indexEstree(ast, file, sources) {
     }
     if (relevant) {
       p.scoped = !estreePassesThrough(opening.parent, bound);
+      p.local = p.scoped && estreeRendersLocal(opening.parent, index.imports, bound);
       index.providers.push(p);
+    }
+    const passer = tag !== null ? passerTags.get(tag) : undefined;
+    if (passer) {
+      const scoped = !estreePassesThrough(opening.parent, bound);
+      index.passers.push({
+        name: passer,
+        element: opening.parent,
+        attrs: opening.attributes.filter((/** @type {any} */ a) => a.type === "JSXAttribute" && a.name.type === "JSXIdentifier").map((/** @type {any} */ a) => a.name.name),
+        spread: opening.attributes.some((/** @type {any} */ a) => a.type === "JSXSpreadAttribute"),
+        scoped,
+        local: scoped && estreeRendersLocal(opening.parent, index.imports, bound),
+      });
     }
   }
   return index;
+}
+
+/**
+ * Whether an element renders a component, or calls a function, declared in its own file: then it
+ * may wrap elements written elsewhere in that file.
+ * @param {any} element
+ * @param {Map<string, unknown>} imports
+ * @param {Map<string, number>} bound
+ */
+function estreeRendersLocal(element, imports, bound) {
+  /** @param {any} n */
+  const root = (n) => {
+    while (n?.type === "JSXMemberExpression" || n?.type === "MemberExpression") n = n.object;
+    return n;
+  };
+  /** @param {any} n @returns {boolean} */
+  const visit = (n) => {
+    if (n.type === "JSXOpeningElement") {
+      const r = root(n.name);
+      // <Toolbar /> or <Parts.Row />: a component the file declares (or one the rules cannot place).
+      if (r?.type === "JSXIdentifier" && !imports.has(r.name) && (/^[A-Z]/.test(r.name) || n.name.type === "JSXMemberExpression")) return true;
+    } else if (n.type === "CallExpression") {
+      // renderRows(): a function of the file may return elements written outside this one.
+      if (n.callee.type === "Identifier" && bound.has(n.callee.name) && !imports.has(n.callee.name)) return true;
+    }
+    let hit = false;
+    estreeEach(n, (c) => {
+      if (!hit && visit(c)) hit = true;
+    });
+    return hit;
+  };
+  return visit(element);
 }
 
 /**
@@ -419,8 +505,10 @@ function estreePassesThrough(element, bound) {
   const jsx = (el, names) => {
     if (el.type === "JSXElement") {
       let tag = el.openingElement.name;
+      // <option> and <div> are elements, not names: only a capitalized tag or the root of a.b refers to a value
+      const intrinsic = tag.type === "JSXIdentifier" && !/^[A-Z_$]/.test(tag.name);
       while (tag.type === "JSXMemberExpression") tag = tag.object;
-      if (tag.type === "JSXIdentifier" && names.has(tag.name)) return true;
+      if (!intrinsic && tag.type === "JSXIdentifier" && names.has(tag.name)) return true;
       for (const a of el.openingElement.attributes) {
         if (a.type === "JSXSpreadAttribute") {
           if (refs(a.argument, names)) return true;
@@ -511,9 +599,11 @@ function indexTs(ts, sf, file, sources) {
   /** @type {Map<string, any>} */
   const functions = new Map();
   /** @type {FileIndex} */
-  const index = { file, adapter: tsAdapter(ts), consts: new Map(), imports: new Map(), exports: new Map(), providers: [] };
+  const index = { file, adapter: tsAdapter(ts), consts: new Map(), imports: new Map(), exports: new Map(), providers: [], passers: [] };
   /** @type {Set<string>} */
   const providerTags = new Set(["ThemeProvider"]);
+  /** @type {Map<string, string>} */
+  const passerTags = new Map();
   /** @type {any[]} */
   const openings = [];
   /** @param {any} n */
@@ -539,6 +629,7 @@ function indexTs(ts, sf, file, sources) {
             bind(e.name.text);
             index.imports.set(e.name.text, { source, imported });
             if (imported === "ThemeProvider" && isVaneSource(source, sources)) providerTags.add(e.name.text);
+            if (PASSED_DOWN[imported] && isVaneSource(source, sources)) passerTags.set(e.name.text, imported);
           }
         }
         break;
@@ -620,6 +711,17 @@ function indexTs(ts, sf, file, sources) {
     if (relevant) {
       p.scoped = opening.kind === K.JsxSelfClosingElement || !tsPassesThrough(ts, A, opening.parent, bound);
       index.providers.push(p);
+    }
+    const passer = tag !== null ? passerTags.get(tag) : undefined;
+    if (passer) {
+      const props = opening.attributes.properties;
+      index.passers.push({
+        name: passer,
+        element: null,
+        attrs: props.filter((/** @type {any} */ a) => a.kind === K.JsxAttribute && a.name.kind === K.Identifier).map((/** @type {any} */ a) => a.name.text),
+        spread: props.some((/** @type {any} */ a) => a.kind === K.JsxSpreadAttribute),
+        scoped: opening.kind === K.JsxSelfClosingElement || !tsPassesThrough(ts, A, opening.parent, bound),
+      });
     }
   }
   return index;
@@ -757,8 +859,9 @@ function tsPassesThrough(ts, A, element, bound) {
     if (el.kind === K.JsxFragment) return children(el, set);
     const opening = el.kind === K.JsxElement ? el.openingElement : el;
     let tag = opening.tagName;
+    const intrinsic = tag.kind === K.Identifier && !/^[A-Z_$]/.test(tag.text);
     while (tag.kind === K.PropertyAccessExpression) tag = tag.expression;
-    if (tag.kind === K.ThisKeyword || (tag.kind === K.Identifier && set.has(tag.text))) return true;
+    if (tag.kind === K.ThisKeyword || (!intrinsic && tag.kind === K.Identifier && set.has(tag.text))) return true;
     for (const a of opening.attributes.properties) {
       if (a.kind === K.JsxSpreadAttribute) {
         if (refs(a.expression, set)) return true;
@@ -854,15 +957,15 @@ function setParents(ast) {
   visit(ast, null);
 }
 
-/** @type {Map<string, { mtimeMs: number, size: number, index: FileIndex | null, maybe: boolean }>} */
+/** @type {Map<string, { mtimeMs: number, size: number, index: FileIndex | null, maybe: boolean, maybePasser: boolean }>} */
 const fileCache = new Map();
 
 /**
  * The index of a file on disk, cached until it changes. `maybe` says whether its text mentions
- * ThemeProvider settings at all.
+ * ThemeProvider settings at all, `maybePasser` whether it mentions a component of PASSED_DOWN.
  * @param {string} file
  * @param {Env} env
- * @param {boolean} onlyIfMaybe Skip parsing a file that mentions no provider setting.
+ * @param {boolean} onlyIfMaybe Skip parsing a file that mentions neither.
  */
 function indexOf(file, env, onlyIfMaybe) {
   let stat;
@@ -872,7 +975,7 @@ function indexOf(file, env, onlyIfMaybe) {
     return undefined;
   }
   const hit = fileCache.get(file);
-  if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size && (hit.index || hit.maybe || onlyIfMaybe)) return hit;
+  if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size && (hit.index || hit.maybe || hit.maybePasser || onlyIfMaybe)) return hit;
   let text;
   try {
     text = fs.readFileSync(file, "utf8");
@@ -880,7 +983,8 @@ function indexOf(file, env, onlyIfMaybe) {
     return undefined;
   }
   const maybe = MAYBE_PROVIDER.test(text);
-  const entry = { mtimeMs: stat.mtimeMs, size: stat.size, maybe, index: maybe || !onlyIfMaybe ? parseIndex(file, text, env) : null };
+  const maybePasser = MAYBE_PASSER.test(text);
+  const entry = { mtimeMs: stat.mtimeMs, size: stat.size, maybe, maybePasser, index: maybe || maybePasser || !onlyIfMaybe ? parseIndex(file, text, env) : null };
   fileCache.set(file, entry);
   return entry;
 }
@@ -1161,8 +1265,11 @@ function importsOf(file, root) {
 /**
  * @typedef {object} Project
  * @property {{ index: FileIndex, provider: Provider }[]} providers Providers in files on disk.
+ * @property {{ index: FileIndex, passer: Passer }[]} passers Parents in PASSED_DOWN in files on disk.
  * @property {boolean} unreadable A file mentions provider settings that could not be parsed,
  *   or the project was too large to read.
+ * @property {boolean} passersUnreadable A file that mentions a component of PASSED_DOWN could not
+ *   be parsed, or the project was too large to read.
  * @property {string} root
  * @property {Map<string, Set<string>>} reach File -> the files it imports, directly or not.
  */
@@ -1180,15 +1287,17 @@ function projectOf(root, env) {
   if (hit && Date.now() - hit.at < RESCAN_MS) return hit.project;
   const { files, complete } = projectFiles(root);
   /** @type {Project} */
-  const project = { providers: [], unreadable: !complete, root, reach: new Map() };
+  const project = { providers: [], passers: [], unreadable: !complete, passersUnreadable: !complete, root, reach: new Map() };
   for (const file of files) {
     const entry = indexOf(file, env, true);
-    if (!entry?.maybe) continue;
+    if (!entry?.maybe && !entry?.maybePasser) continue;
     if (!entry.index) {
-      project.unreadable = true;
+      if (entry.maybe) project.unreadable = true;
+      if (entry.maybePasser) project.passersUnreadable = true;
       continue;
     }
     for (const provider of entry.index.providers) project.providers.push({ index: entry.index, provider });
+    for (const passer of entry.index.passers) project.passers.push({ index: entry.index, passer });
   }
   projects.set(root, { at: Date.now(), project });
   return project;
@@ -1251,7 +1360,7 @@ function fileProviders(context, sources) {
   const state = {
     index,
     byElement: new Map(index.providers.map((p) => [p.element, p])),
-    project: { ...project, providers: project.providers.filter((p) => p.index.file !== file) },
+    project: { ...project, providers: project.providers.filter((p) => p.index.file !== file), passers: project.passers.filter((p) => p.index.file !== file) },
     reader: { env, root },
     file,
   };
@@ -1291,16 +1400,16 @@ function plainAt(obj, theme) {
 }
 
 /**
- * Which props of a component are defaults for one element, given every ThemeProvider the
- * rules can see. `isDefault(prop)` is true only when the prop is a default for certain.
- * @param {import("eslint").Rule.RuleContext} context
+ * What the ThemeProviders the rules can see do to a component's defaults at one element:
+ * `defaults` holds the props that are on, `uncertain` the categories a provider may change and
+ * `all` says that any default may have changed.
+ * @param {FileProviders} fp
  * @param {import("./model.js").ComponentModel} comp
- * @param {{ themeDefaults?: unknown, importSources?: string[] }} settings
+ * @param {{ themeDefaults?: unknown }} settings
  * @param {any} element
- * @returns {(prop: string) => boolean}
+ * @returns {{ defaults: Set<string>, uncertain: Set<string>, all: boolean }}
  */
-export function defaultsFor(context, comp, settings, element) {
-  const fp = fileProviders(context, new Set(settings.importSources ?? []));
+function providerDefaults(fp, comp, settings, element) {
   const declared = settings.themeDefaults && typeof settings.themeDefaults === "object" ? settings.themeDefaults : null;
   const declaredNode = declared ? plainAt(declared, comp.theme) : null;
 
@@ -1363,8 +1472,7 @@ export function defaultsFor(context, comp, settings, element) {
   ];
   if (fp.project.unreadable && !declared) all = true;
   for (const { index, provider } of others) {
-    // A provider that wraps only its own file's elements reaches this one only through imports.
-    if (provider.scoped && !reaches(fp.project, index.file, fp.file)) continue;
+    if (!mayWrap(fp, index, provider)) continue;
     if (provider.unknown && !declared) all = true;
     if (provider.replace && declaredNode) for (const prop of Object.keys(declaredNode)) if (comp.categories.has(prop)) uncertain.add(/** @type {string} */ (comp.categories.get(prop)));
     if (!provider.defaults) continue;
@@ -1383,6 +1491,208 @@ export function defaultsFor(context, comp, settings, element) {
     }
     if (node.open && !declared) all = true;
   }
+  return { defaults, uncertain, all };
+}
 
-  return (prop) => !all && defaults.has(prop) && !uncertain.has(/** @type {string} */ (comp.categories.get(prop)));
+/**
+ * Whether a provider or a parent of PASSED_DOWN that is not around the element may still wrap it
+ * at runtime. One that wraps only elements written in its own file reaches the files that file
+ * imports, and the rest of its own file when it renders a component or calls a function declared
+ * there; any other may wrap anything.
+ * @param {FileProviders} fp
+ * @param {FileIndex} index Its file.
+ * @param {{ scoped: boolean, local?: boolean }} wrapper
+ */
+function mayWrap(fp, index, wrapper) {
+  if (!wrapper.scoped) return true;
+  if (index === fp.index) return wrapper.local === true;
+  return reaches(fp.project, index.file, fp.file);
+}
+
+/**
+ * The prop of a category that is on for certain, from what `providerDefaults` returned.
+ * @param {{ defaults: Set<string>, uncertain: Set<string>, all: boolean }} d
+ * @param {import("./model.js").ComponentModel} comp
+ * @param {string} category
+ * @returns {string | null}
+ */
+function certainIn(d, comp, category) {
+  if (d.all || d.uncertain.has(category)) return null;
+  for (const p of d.defaults) if (comp.categories.get(p) === category) return p;
+  return null;
+}
+
+/**
+ * The value an element sets for a category: the prop that is on, `null` when the rules cannot
+ * tell (a spread, a value that is not a literal), `undefined` when it sets none.
+ * @param {any} opening
+ * @param {import("./model.js").ComponentModel} comp
+ * @param {string} category
+ * @returns {string | null | undefined}
+ */
+function explicitIn(opening, comp, category) {
+  /** @type {string | null | undefined} */
+  let value;
+  for (const a of opening.attributes) {
+    if (a.type !== "JSXAttribute" || a.name.type !== "JSXIdentifier" || comp.categories.get(a.name.name) !== category) continue;
+    const v = a.value;
+    const expr = v?.type === "JSXExpressionContainer" ? v.expression : undefined;
+    if (v === null || (expr?.type === "Literal" && expr.value === true)) value = value === undefined ? a.name.name : null;
+    else if (!(expr?.type === "Literal" && expr.value === false)) return null;
+  }
+  return value;
+}
+
+/**
+ * What the element takes from a parent of PASSED_DOWN, by category: the prop it gets, `null`
+ * when the rules cannot tell. Parents around it in its file decide; parents elsewhere that may
+ * wrap it make what they pass uncertain.
+ * @param {import("eslint").Rule.RuleContext} context
+ * @param {FileProviders} fp
+ * @param {import("./jsx.js").FileInfo} info
+ * @param {any} element
+ * @param {string} name The element's component.
+ * @returns {Map<string, { value: string | null, from: string }>}
+ */
+function passedDown(context, fp, info, element, name) {
+  /** @type {Map<string, Set<string>>} */
+  const outsideCache = new Map();
+  /** @type {Map<string, ReturnType<typeof providerDefaults>>} */
+  const defaultsCache = new Map();
+  /**
+   * A component's defaults as the providers that may wrap this element leave them.
+   * @param {string} component
+   * @param {import("./model.js").ComponentModel} model
+   */
+  const defaultsAt = (component, model) => {
+    let d = defaultsCache.get(component);
+    if (!d) defaultsCache.set(component, (d = providerDefaults(fp, model, info.settings, element)));
+    return d;
+  };
+  /**
+   * Categories that parents outside the element's ancestors may hand to a component.
+   * @param {string} receiver
+   */
+  const outside = (receiver) => {
+    const hit = outsideCache.get(receiver);
+    if (hit) return hit;
+    /** @type {Set<string>} */
+    const out = new Set();
+    const rc = info.model.components.get(receiver);
+    const occurrences = [
+      ...fp.index.passers.filter((p) => !isAncestor(p.element, element)).map((passer) => ({ index: fp.index, passer })),
+      ...fp.project.passers,
+    ];
+    for (const { index, passer } of occurrences) {
+      const spec = PASSED_DOWN[passer.name];
+      const pc = info.model.components.get(passer.name);
+      if (!rc || !pc || !spec.to.includes(receiver) || !mayWrap(fp, index, passer)) continue;
+      for (const k of spec.categories) {
+        if (out.has(k)) continue;
+        if (passer.spread || passer.attrs.some((a) => pc.categories.get(a) === k)) out.add(k);
+        else if (spec.mode !== "explicit") {
+          // Without a prop it passes its own default ("resolved"), or only a default that a
+          // ThemeProvider changed ("changed"): that matters where it differs from the child's.
+          const own = certainIn(defaultsAt(passer.name, pc), pc, k);
+          const lib = [...pc.defaults].find((p) => pc.categories.get(p) === k);
+          if (own === null || (spec.mode === "changed" && own !== lib)) out.add(k);
+          else if (spec.mode === "resolved" && own !== certainIn(defaultsAt(receiver, rc), rc, k)) out.add(k);
+        }
+      }
+    }
+    if (fp.project.passersUnreadable) for (const spec of Object.values(PASSED_DOWN)) if (spec.to.includes(receiver)) for (const k of spec.categories) out.add(k);
+    outsideCache.set(receiver, out);
+    return out;
+  };
+
+  /** @type {Map<string, { value: string | null, from: string }>} */
+  const state = new Map();
+  /** @type {any[]} */
+  const chain = [];
+  for (let cur = element.parent; cur; cur = cur.parent) if (cur.type === "JSXElement") chain.unshift(cur);
+  for (const el of chain) {
+    const parent = componentOf(info, el.openingElement);
+    const spec = parent ? PASSED_DOWN[parent] : undefined;
+    const pc = parent ? info.model.components.get(parent) : undefined;
+    if (!parent || !spec || !pc) continue;
+    for (const k of spec.categories) {
+      const outer = state.get(k);
+      /** @type {string | null | undefined} */
+      let value = el.openingElement.attributes.some((/** @type {any} */ a) => a.type === "JSXSpreadAttribute") ? null : explicitIn(el.openingElement, pc, k);
+      if (value === undefined) {
+        if (outer && PASSED_DOWN[outer.from].to.includes(parent)) value = outer.value;
+        else if (outside(parent).has(k)) value = null;
+        else if (spec.mode === "resolved") value = certainIn(providerDefaults(fp, pc, info.settings, el), pc, k);
+        else if (spec.mode === "changed") {
+          // Only a default a ThemeProvider changed reaches the children.
+          const own = certainIn(providerDefaults(fp, pc, info.settings, el), pc, k);
+          if (own === null) value = null;
+          else if (own !== [...pc.defaults].find((p) => pc.categories.get(p) === k)) value = own;
+        }
+      }
+      if (value !== undefined) state.set(k, { value, from: parent });
+    }
+  }
+
+  /** @type {Map<string, { value: string | null, from: string }>} */
+  const out = new Map();
+  for (const [k, s] of state) if (PASSED_DOWN[s.from].to.includes(name)) out.set(k, s);
+  for (const k of outside(name)) if (!out.has(k)) out.set(k, { value: null, from: "" });
+  return out;
+}
+
+/** @param {any} maybe @param {any} node */
+function isAncestor(maybe, node) {
+  for (let cur = node.parent; cur; cur = cur.parent) if (cur === maybe) return true;
+  return false;
+}
+
+/**
+ * Which props of a component are defaults for one element, given every ThemeProvider the
+ * rules can see and what a parent such as a Field hands to it. `isDefault(prop)` is true only
+ * when the prop is a default for certain; `isDefault.from(prop)` names the parent it comes from,
+ * when it comes from one.
+ * @param {import("eslint").Rule.RuleContext} context
+ * @param {import("./model.js").ComponentModel} comp
+ * @param {import("./jsx.js").FileInfo} info
+ * @param {any} element
+ * @returns {((prop: string) => boolean) & { from: (prop: string) => string | undefined }}
+ */
+export function defaultsFor(context, comp, info, element) {
+  const fp = fileProviders(context, new Set(info.settings.importSources ?? []));
+  const d = providerDefaults(fp, comp, info.settings, element);
+  const name = componentOf(info, element.openingElement);
+  const passed = name && RECEIVERS.has(name) ? passedDown(context, fp, info, element, name) : new Map();
+  /** @param {string} prop */
+  const isDefault = (prop) => {
+    if (d.all) return false;
+    const got = passed.get(/** @type {string} */ (comp.categories.get(prop)));
+    // The parent's value replaces the component's own default (a ThemeProvider's too).
+    if (got) return got.value === prop;
+    return d.defaults.has(prop) && !d.uncertain.has(/** @type {string} */ (comp.categories.get(prop)));
+  };
+  /** @param {string} prop */
+  const from = (prop) => {
+    const got = passed.get(/** @type {string} */ (comp.categories.get(prop)));
+    return got && got.value === prop ? got.from : undefined;
+  };
+  return Object.assign(isDefault, { from });
+}
+
+/**
+ * Whether one of the named parents of PASSED_DOWN (a Field, a Label) is around the element in its
+ * file, or may wrap it at runtime from elsewhere.
+ * @param {import("eslint").Rule.RuleContext} context
+ * @param {import("./jsx.js").FileInfo} info
+ * @param {any} element
+ * @param {string[]} names
+ */
+export function mayBeInside(context, info, element, names) {
+  for (let cur = element.parent; cur; cur = cur.parent) {
+    if (cur.type === "JSXElement" && names.includes(componentOf(info, cur.openingElement) ?? "")) return true;
+  }
+  const fp = fileProviders(context, new Set(info.settings.importSources ?? []));
+  if (fp.project.passersUnreadable) return true;
+  const occurrences = [...fp.index.passers.map((passer) => ({ index: fp.index, passer })), ...fp.project.passers];
+  return occurrences.some(({ index, passer }) => names.includes(passer.name) && !isAncestor(passer.element, element) && mayWrap(fp, index, passer));
 }

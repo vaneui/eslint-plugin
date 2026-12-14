@@ -13,7 +13,9 @@ const CATALOG = [
   ["prefer-prop", "useProp", '<Card className="min-w-0">x</Card>', 'Replace the "min-w-0" class with the minW0 prop: <Card minW0>.'],
   ["prefer-prop", "isDefault", '<Row className="items-center">x</Row>', 'Remove the "items-center" class: <Row> already does this by default (itemsCenter).'],
   ["prefer-prop", "alreadySet", '<Text breakWords className="break-words">x</Text>', 'Remove the "break-words" class: the breakWords prop on this <Text> already does the same.'],
+  ["prefer-prop", "builtIn", '<Container className="mx-auto">x</Container>', 'Remove the "mx-auto" class: <Container> always adds it, so it changes nothing.'],
   ["no-default-prop", "isDefault", "<Button sm>x</Button>", "Remove the sm prop: it is already the default for <Button>, so it changes nothing."],
+  ["no-default-prop", "fromParent", '<Field lg label="Email"><Input lg /></Field>', "Remove the lg prop: <Input> already takes lg from the <Field> around it, so it changes nothing."],
   [
     "no-conflicting-props",
     "conflict",
@@ -51,6 +53,18 @@ const CATALOG = [
     "addPadding",
     '<Col className="p-6">x</Col>',
     'The "p-6" class pads <Col> by hand, so the padding does not follow its size. Use the padding prop, which grows from xs to xl, or paddingX or paddingY for one direction: <Col padding>.',
+  ],
+  [
+    "no-theme-classes",
+    "radius",
+    '<Button className="rounded-md">x</Button>',
+    'The "rounded-md" class sets the corners of <Button> by hand, so they no longer follow its size or the theme. Use a shape prop instead: rounded, pill or sharp, or none for the default.',
+  ],
+  [
+    "no-theme-classes",
+    "border",
+    '<Stack className="border-t">x</Stack>',
+    'The "border-t" class draws a border by hand, so its color ignores the theme and dark mode. Use the borderT prop instead: <Stack borderT>, which takes its color from the appearance.',
   ],
   [
     "prefer-layout-component",
@@ -95,6 +109,18 @@ const CATALOG = [
     'This <Spinner> has no aria-label, so screen readers cannot say what is loading. Add one, e.g. aria-label="Loading results", or aria-hidden="true" when text next to it already says so.',
   ],
   ["accessible-name", "progress", "<Progress value={40} />", 'This <Progress> has no aria-label, so screen readers announce a percentage without saying of what. Add one, e.g. aria-label="Upload progress".'],
+  [
+    "accessible-name",
+    "field",
+    '<Row><Input placeholder="Search" /></Row>',
+    'This <Input> has no label, so screen readers do not say what it is for (a placeholder is not a label). Use a <Field label="..."> or a <Label> around it, or add an aria-label.',
+  ],
+  [
+    "accessible-name",
+    "segmented",
+    '<Row><SegmentedControl><SegmentedControlItem value="a">A</SegmentedControlItem></SegmentedControl></Row>',
+    'This <SegmentedControl> has no name, so screen readers announce only "radio group". Add an aria-label that says what it chooses, e.g. aria-label="View", or put it in a <Field label="...">.',
+  ],
   ["button-type", "noType", "<form><Button>Cancel</Button></form>", 'This <Button> is inside a form and has no type, so clicking it submits the form. Add type="button", or type="submit" if it should submit.'],
   [
     "no-clickable-card",
@@ -110,7 +136,7 @@ const CATALOG = [
   ],
 ];
 
-const IMPORTS = "Button, Card, Col, Field, IconButton, Link, Progress, Row, Spinner, Stack, Text";
+const IMPORTS = "Button, Card, Col, Container, Field, IconButton, Input, Link, Progress, Row, SegmentedControl, SegmentedControlItem, Spinner, Stack, Text";
 
 /**
  * @param {string} rule

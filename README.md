@@ -121,12 +121,12 @@ Each message says what is wrong, what it breaks, and what to write instead.
 | [`prefer-prop`](#prefer-prop) | ⚠️ | 🔧 | A Tailwind class that a VaneUI prop emits |
 | [`no-default-prop`](#no-default-prop) | ⚠️ | 🔧 | A prop that repeats the component's default |
 | [`no-conflicting-props`](#no-conflicting-props) | ❌ | 💡 | Two props of one category, where only one applies |
-| [`no-theme-classes`](#no-theme-classes) | ⚠️ | | Tailwind colors, font sizes, gap or padding on a VaneUI component |
+| [`no-theme-classes`](#no-theme-classes) | ⚠️ | | Tailwind colors, font sizes, gap, padding, corners or borders on a VaneUI component |
 | [`prefer-layout-component`](#prefer-layout-component) | ⚠️ | | A plain element with flex classes, or a grid of 2 to 6 equal columns |
 | [`no-double-padding`](#no-double-padding) | ⚠️ | | A padded Stack inside a padded surface |
 | [`stacked-row-stretch`](#stacked-row-stretch) | ⚠️ | | A Row that stacks on small screens and shrinks its cards |
 | [`field-has-control`](#field-has-control) | ❌ | | A Field with no control |
-| [`accessible-name`](#accessible-name) | ❌ | | IconButton, Spinner or Progress without a name |
+| [`accessible-name`](#accessible-name) | ❌ | | IconButton, Spinner, Progress, SegmentedControl or a field without a name |
 | [`button-type`](#button-type) | ❌ | | A Button in a form without a type |
 | [`no-clickable-card`](#no-clickable-card) | ❌ | | A Card with onClick that the keyboard cannot reach |
 | [`no-nested-interactive`](#no-nested-interactive) | ❌ | | A link or button inside another link or button |
@@ -140,6 +140,16 @@ A class in `className` that a VaneUI prop emits on that component: `items-center
 ```tsx
 <Row className="items-start flex-wrap">     // ⚠️
 <Row itemsStart flexWrap>                   // ✅
+```
+
+This includes props whose class the library writes together with others: `truncate` is the `truncate` prop, `w-screen` is `wScreen`, and `mobile:hidden` (hidden from 768px up) is `mobileShow`.
+
+A class the component always adds is reported as one to remove: `mx-auto` on a `Container`, `grid-cols-3` on a `Grid3`, `text-balance` on the titles, `aspect-square` on an `IconButton`. It changes nothing.
+
+```tsx
+<Grid3 className="grid-cols-3">               // ⚠️ Grid3 always has three columns
+<PageTitle className="text-balance italic">  // ⚠️
+<PageTitle italic>                            // ✅
 ```
 
 No fix is offered when `className` is not a plain string (`cn(...)`, a template), or when another prop of the same category is set: the class may override it on purpose. A class paired with a variant of the same kind (`hidden dark:block`) is left alone, since one prop cannot say both. On a `Select`, and on an `Input` with `startSection` or `endSection`, `className` goes to the wrapper around the field, so only the classes of the wrapper's props (`flex-1`, `shrink-0`, the widths, `max-mobile:hidden`) are reported. Defaults follow the ThemeProviders of your app, like [`no-default-prop`](#no-default-prop).
@@ -160,6 +170,21 @@ A prop is reported only when no ThemeProvider can have changed that default for 
 - Providers in tests and stories (`*.test.tsx`, `*.spec.tsx`, `*.stories.tsx`, `__tests__`) never wrap the app and are skipped.
 - A provider the rules cannot read (`themeOverride`, `theme`, `themeDefaults` built at runtime) can change any default, so where it may wrap the element nothing is reported. A `themeOverride` that returns the theme unchanged is ignored. To keep the checks on, declare your app's defaults in [`settings.vaneui.themeDefaults`](#settings): the rules then use them and ignore providers they cannot read.
 
+- A provider that wraps a component written in its own file (`<ThemeProvider ...><Toolbar /></ThemeProvider>`, or a function of that file it calls) reaches the rest of its file too.
+
+Some components hand their size (or more) to the components inside them, and the child's own prop wins over it. A prop that repeats what the parent hands down is reported, and one that differs is not:
+
+- `Field` and `Label` give their size to the form controls inside (`Input`, `Select`, `Textarea`, `Checkbox`, `Switch`, `Radio`, `RadioGroup`, `SegmentedControl`, and a `Label` in a `Field`), the size set on them or their default (`sm`).
+- `RadioGroup` gives `Radio` a size set on it, `AvatarGroup` gives `Avatar` its size, `Accordion` gives `AccordionItem` a size set on it or by a provider, and `SegmentedControl` gives its segments a size, appearance, variant or shape set on it or by a provider.
+
+```tsx
+<Label row>Agree <Checkbox sm /></Label>         // ⚠️ the Label already makes it sm
+<Label row>Agree <Checkbox md /></Label>         // ✅ md keeps the Checkbox's own size
+<Field lg label="Email"><Input lg /></Field>     // ⚠️
+```
+
+A parent in another file counts the same way as a provider: one that renders `children` may wrap any field of the project, and one that wraps only its own elements reaches only the files its file imports.
+
 A `padding` on a `Card` that holds `CardHeader`, `CardBody` or `CardFooter` (or a component of yours, which may render them) is not reported: it keeps the Card's own inset next to the parts.
 
 ### `no-conflicting-props`
@@ -175,16 +200,18 @@ Props of one category are exclusive: a component takes one size, one appearance,
 
 ### `no-theme-classes`
 
-A Tailwind color (`bg-red-500`, `text-white`), font size (`text-lg`), `gap-*` or `p-*` on a VaneUI component. These are set by the appearance, variant and size props, which also scale the padding, gap and radius together. Layout utilities that have no prop (`w-64`, `px-4`, `tracking-wide`) are fine.
+A Tailwind color (`bg-red-500`, `text-white`, also the library's own color variables such as `border-(--color-border-primary)`), font size (`text-lg`), `gap-*`, `p-*`, corner radius (`rounded-lg`) or border (`border`, `border-t`) on a VaneUI component. These are set by the appearance, variant, size and shape props, which also scale the padding, gap and radius together and follow dark mode. Layout utilities that have no prop (`w-64`, `px-4`, `tracking-wide`) are fine, and so are `p-0` and `gap-0`.
 
 ```tsx
 <Button className="bg-green-600 text-white">   // ⚠️
 <Button success filled>                        // ✅
 <Col className="p-4">                          // ⚠️ Col has no padding by default
 <Col padding>                                  // ✅
+<Row className="rounded-lg border">            // ⚠️
+<Row rounded border>                           // ✅
 ```
 
-Colors are reported only on components with appearance props, so `<Overlay className="bg-black/60">` is fine. Font sizes are reported only where the size prop sets the text: on `Row`, `Col`, `Stack`, `Card` and the other layout boxes, the size sets the gap and padding, and `text-sm` sizes the text inside.
+Colors are reported only on components with appearance props, so `<Overlay className="bg-black/60">` is fine. Corners are reported on components with shape props, borders on components that take the matching `border*` prop, and a class the component always adds is left to [`prefer-prop`](#prefer-prop). Font sizes are reported only where the size prop sets the text: on `Row`, `Col`, `Stack`, `Card` and the other layout boxes, the size sets the gap and padding, and `text-sm` sizes the text inside.
 
 ### `prefer-layout-component`
 
@@ -207,7 +234,7 @@ A `Stack` (padded by default) inside a padded `Card`, `Stack`, or a Card or Moda
 <Stack><Col filled secondary><Stack>...</Stack></Col></Stack> // ✅ the inner Stack pads the filled box
 ```
 
-A filled or bordered component between the two (`filled`, `border`, `borderT`...) is a box of its own, and the Stack is its padding, so nothing is reported.
+A filled or bordered component between the two (`filled`, `border`, `borderT`...), or one that draws a box with classes (`border`, `bg-*`, `shadow`, `ring`), is a box of its own, and the Stack is its padding, so nothing is reported. Neither is a Stack that is such a box itself.
 
 ### `stacked-row-stretch`
 
@@ -231,9 +258,13 @@ A `Field` with no `type`, no control prop (`textarea`, `select`, `checkbox`, `sw
 
 An `IconButton` with no text, `aria-label`, `aria-labelledby` or `title`, and a `Spinner` or `Progress` without `aria-label`: screen readers announce only "button" or nothing. `ModalCloseButton` is named "Close" by the library, and `Progress scrollProgress` is decorative.
 
+An `Input`, `Textarea` or `Select` with no label: a `placeholder` is not one, so screen readers do not say what the field is for. A field inside a `Field` or `Label` (also one in another file that may wrap it), inside a `<label>`, with an `id` (a `<label htmlFor>` may point at it), with `aria-label` or `aria-labelledby`, or inside a component of yours that takes a `label`, `title` or `legend` prop is fine, and so are `type="hidden"` and the button types. A `SegmentedControl` needs an `aria-label` (or a `Field`) too, or it is announced as "radio group".
+
 ```tsx
 <IconButton><Trash /></IconButton>                     // ❌
 <IconButton aria-label="Delete"><Trash /></IconButton> // ✅
+<Input placeholder="Search" />                         // ❌
+<Input aria-label="Search" placeholder="Search" />     // ✅
 ```
 
 ### `button-type`

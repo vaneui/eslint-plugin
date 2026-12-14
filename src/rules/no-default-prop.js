@@ -58,6 +58,7 @@ export default {
     schema: [],
     messages: {
       isDefault: "Remove the {{prop}} prop: it is already the default for <{{name}}>, so it changes nothing.",
+      fromParent: "Remove the {{prop}} prop: <{{name}}> already takes {{prop}} from the <{{parent}}> around it, so it changes nothing.",
     },
   },
   create(context) {
@@ -78,7 +79,9 @@ export default {
       /** @type {import("eslint").Rule.ReportFixer} */
       const fix = (fixer) => repeated.map((attr) => /** @type {import("eslint").Rule.Fix} */ (removeAttribute(context, attr)(fixer)));
       for (const attr of repeated) {
-        context.report({ node: attr, messageId: "isDefault", data: { prop: attrName(attr), name }, fix });
+        const prop = attrName(attr);
+        const parent = isDefault.from(prop);
+        context.report({ node: attr, messageId: parent ? "fromParent" : "isDefault", data: { prop, name, parent: parent ?? "" }, fix });
       }
     });
   },

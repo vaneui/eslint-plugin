@@ -1,7 +1,7 @@
 // One mistake per element, each marked with the rule that must report it. The test reads the
 // "expect:" comments and compares them with what ESLint (and Oxlint) report.
 import NextLink from "next/link";
-import { Button, Card, Col, Field, IconButton, Input, Progress, Row, Spinner, Stack, Text, Title } from "@vaneui/ui";
+import { Button, Card, Col, Container, Field, IconButton, Input, Progress, Row, Spinner, Stack, Text, Title } from "@vaneui/ui";
 
 declare const Trash: () => null;
 declare function open(): void;
@@ -44,6 +44,17 @@ export function Mistakes() {
         <Button /* expect: no-nested-interactive */>Docs</Button>
       </NextLink>
       <Col /* expect: prefer-prop, no-default-prop */ gap className="flex-1">Two at once</Col>
+      <Container /* expect: prefer-prop */ className="mx-auto">Centered already</Container>
+      <Text /* expect: prefer-prop */ className="truncate">Cut off at the end</Text>
+      <Button /* expect: no-theme-classes */ className="rounded-md">Corners by hand</Button>
+      <Col /* expect: no-theme-classes */ className="border-t">Line by hand</Col>
+      <Field lg label="Name">
+        <Input /* expect: no-default-prop */ lg />
+      </Field>
+      <Row>
+        <Input /* expect: accessible-name */ placeholder="Search" />
+        <Button>Go</Button>
+      </Row>
     </Stack>
   );
 }

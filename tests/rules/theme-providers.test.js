@@ -69,6 +69,11 @@ run("no-default-prop", "Button, Badge, Card, ThemeProvider", {
     // ...or one the rules cannot read.
     { code: "<Button sm>x</Button>", filename: inProject("runtime") },
     { code: "<Badge pill>x</Badge>", filename: inProject("runtime") },
+    // A provider that renders a component (or calls a function) of its own file may wrap the
+    // elements written there.
+    `function Toolbar() { return <Button sm>x</Button>; }\nexport const Page = () => <ThemeProvider themeDefaults=${md}><Toolbar /></ThemeProvider>;`,
+    `function rows() { return <Button sm>x</Button>; }\nexport const Page = () => <ThemeProvider themeDefaults=${md}>{rows()}</ThemeProvider>;`,
+    `const Parts = { Bar: () => <Button sm>x</Button> };\nexport const Page = () => <ThemeProvider themeDefaults=${md}><Parts.Bar /></ThemeProvider>;`,
     // Declared defaults that differ from what a provider sets leave the setting uncertain.
     { code: "<Button md>x</Button>", filename: inProject("root-literal"), settings: { vaneui: { themeDefaults: { button: { main: { lg: true } } } } } },
   ],
@@ -92,8 +97,8 @@ run("no-default-prop", "Button, Badge, Card, ThemeProvider", {
     },
     // Attributes that never carry elements, such as className and handlers, keep it scoped.
     {
-      code: `const Shell = (p) => p.aside;\nfunction F({ tone, onPick }) { return <ThemeProvider themeDefaults=${md}><Shell className={tone} onClick={onPick} aria-label={tone} /></ThemeProvider>; }\n<Button sm>x</Button>`,
-      output: `const Shell = (p) => p.aside;\nfunction F({ tone, onPick }) { return <ThemeProvider themeDefaults=${md}><Shell className={tone} onClick={onPick} aria-label={tone} /></ThemeProvider>; }\n<Button>x</Button>`,
+      code: `function F({ tone, onPick }) { return <ThemeProvider themeDefaults=${md}><Card className={tone} onClick={onPick} aria-label={tone} /></ThemeProvider>; }\n<Button sm>x</Button>`,
+      output: `function F({ tone, onPick }) { return <ThemeProvider themeDefaults=${md}><Card className={tone} onClick={onPick} aria-label={tone} /></ThemeProvider>; }\n<Button>x</Button>`,
       errors: 1,
     },
     // A themeOverride that returns the theme unchanged changes nothing.

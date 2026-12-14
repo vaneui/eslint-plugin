@@ -14,6 +14,7 @@ import { createRequire } from "node:module";
  * @property {Map<string, string>} categories Prop -> its category (`size`, `appearance`, `items`...).
  * @property {Map<string, string>} classes Tailwind class -> the prop that emits it.
  * @property {boolean} sizesText Its size prop sets its font size (with padding, gap and radius).
+ * @property {Set<string>} builtIn Classes it always renders, whatever its props.
  */
 
 /**
@@ -32,6 +33,8 @@ import { createRequire } from "node:module";
  * @property {string[]} [noClass] Props of those categories that do not emit their class from
  *   `classes` on this component.
  * @property {true} [text] Its size prop sets its font size: it renders a `--fs` font-size class.
+ * @property {string[]} [builtIn] Plain classes it renders with every prop off and that no single
+ *   prop removes.
  */
 
 /**
@@ -102,25 +105,65 @@ export function resolveThemeNode(theme, name) {
 
 // A class a user could write in className: no arbitrary value, no CSS variable, no variant
 // other than the library's breakpoints, and not one of the library's own marker classes.
-const PLAIN_CLASS = /^(?:max-(?:mobile|tablet|desktop):)?-?[a-z][a-z0-9]*(?:-[a-z0-9.]+)*(?:\/\d+)?$/;
+const PLAIN_CLASS = /^(?:(?:max-)?(?:mobile|tablet|desktop):)?-?[a-z][a-z0-9]*(?:-[a-z0-9.]+)*(?:\/\d+)?$/;
+
+/** @param {string} cls */
+const isPlain = (cls) => PLAIN_CLASS.test(cls) && !cls.startsWith("vane-");
 
 /**
- * The single Tailwind class a prop adds: what `getClasses` returns with the prop on and
- * not with it off. A prop that adds several classes, or only CSS-variable classes, has
- * no class a user would write, so it is left out.
+ * The classes of a theme node for some props, one per entry: the library returns some groups as
+ * one space-separated string (`"truncate text-nowrap"`).
+ * @param {ThemeNode} node
+ * @param {Record<string, boolean>} props
+ */
+const tokensOf = (node, props) => node.getClasses(props).flatMap((entry) => entry.split(/\s+/)).filter(Boolean);
+
+/** `w-screen` -> `wScreen`, `mobile:hidden` -> `mobileHidden` @param {string} cls */
+const camel = (cls) => cls.replace(/[-:]([a-z0-9])/g, (_, c) => c.toUpperCase());
+
+/**
+ * The Tailwind class a prop adds: what `getClasses` returns with the prop on and not with it
+ * off. When the prop adds several, the one its name mirrors (`truncate`, `w-screen` for
+ * `wScreen`, `transition`): the library names a prop after its class. A prop that adds only
+ * CSS-variable classes, or several of which none matches its name, has no class a user would
+ * write, so it is left out.
  * @param {ThemeNode} node
  * @param {string} prop
  * @returns {string | undefined}
  */
 function classOfProp(node, prop) {
   try {
-    const off = new Set(node.getClasses({ [prop]: false }));
-    const own = node.getClasses({ [prop]: true }).filter((cls) => !off.has(cls));
-    if (own.length === 1 && PLAIN_CLASS.test(own[0]) && !own[0].startsWith("vane-")) return own[0];
+    const off = new Set(tokensOf(node, { [prop]: false }));
+    const own = tokensOf(node, { [prop]: true }).filter((cls) => !off.has(cls));
+    if (own.length === 1) return isPlain(own[0]) ? own[0] : undefined;
+    return own.find((cls) => isPlain(cls) && camel(cls) === prop);
   } catch {
     // A prop the node lists but cannot resolve alone: leave it out.
   }
   return undefined;
+}
+
+/**
+ * Plain classes a theme node renders whatever its props: present with every prop of its
+ * categories off, and still present when any one of them is turned on.
+ * @param {ThemeNode} node
+ * @param {string[]} props
+ * @returns {string[]}
+ */
+function builtInClasses(node, props) {
+  try {
+    /** @type {Record<string, boolean>} */
+    const none = Object.fromEntries(props.map((p) => [p, false]));
+    let kept = new Set(tokensOf(node, none).filter(isPlain));
+    for (const p of props) {
+      if (!kept.size) break;
+      const on = new Set(tokensOf(node, { ...none, [p]: true }));
+      kept = new Set([...kept].filter((cls) => on.has(cls)));
+    }
+    return [...kept].sort();
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -179,6 +222,8 @@ export function snapshotFromLibrary(ui, version) {
     /** @type {SnapshotComponent} */
     const entry = { theme: found.path, defaults, categories };
     if (sizesText(node)) entry.text = true;
+    const builtIn = builtInClasses(node, [...props]);
+    if (builtIn.length) entry.builtIn = builtIn;
     components[name] = entry;
   }
   const withClass = new Set(Object.values(classes));
@@ -206,7 +251,7 @@ function modelFromSnapshot(snap, source) {
     /** @type {Map<string, string>} */
     const classes = new Map();
     for (const [cls, prop] of Object.entries(snap.classes)) if (categories.has(prop) && !noClass.has(prop)) classes.set(cls, prop);
-    components.set(name, { theme: c.theme, defaults: new Set(c.defaults), categories, classes, sizesText: c.text === true });
+    components.set(name, { theme: c.theme, defaults: new Set(c.defaults), categories, classes, sizesText: c.text === true, builtIn: new Set(c.builtIn) });
   }
   return { version: snap.version, source, components, keys: snap.keys };
 }

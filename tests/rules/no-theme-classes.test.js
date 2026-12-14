@@ -1,9 +1,9 @@
-// no-theme-classes: Tailwind colors, font sizes, gap and padding classes on a VaneUI component
-// whose props set them.
+// no-theme-classes: Tailwind colors, font sizes, gap, padding, corners and borders on a VaneUI
+// component whose props set them.
 
 import { run } from "../helpers.js";
 
-run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Skeleton, Alert, Tooltip", {
+run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Skeleton, Alert, Tooltip, Container, PageTitle", {
   valid: [
     // Layout classes no prop covers.
     '<Col className="px-4 w-64">x</Col>',
@@ -28,6 +28,20 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
     '<Row className="text-sm">x</Row>',
     '<Col className="text-lg">x</Col>',
     '<Card className="text-sm">x</Card>',
+    // A zero only resets the browser's own spacing, such as the indent of a list.
+    '<Col tag="ul" className="list-none p-0">x</Col>',
+    '<Row className="gap-0">x</Row>',
+    // The library's own variables for things other than color.
+    '<Text className="text-(length:--fs-lg)">x</Text>',
+    '<Card className="bg-(--brand-surface)">x</Card>',
+    // Corners on one side and border widths have no prop.
+    '<Card className="rounded-t-lg rounded-b-none">x</Card>',
+    '<Card className="border-2">x</Card>',
+    // Components without shape or border props.
+    '<Overlay open className="rounded-lg border" />',
+    // Classes the component adds itself belong to prefer-prop.
+    '<Container className="mx-auto">x</Container>',
+    '<PageTitle className="text-balance">x</PageTitle>',
   ],
   invalid: [
     { code: '<Button className="bg-red-500 text-white">x</Button>', errors: [{ messageId: "color", data: { cls: "bg-red-500", name: "Button" } }] },
@@ -40,7 +54,26 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
     { code: '<Stack className="p-6">x</Stack>', errors: [{ messageId: "padding", data: { cls: "p-6", name: "Stack" } }] },
     // A component with no padding by default gets the padding prop.
     { code: '<Col className="p-6 gap-6">x</Col>', errors: [{ messageId: "addPadding", data: { cls: "p-6", name: "Col" } }, { messageId: "gap" }] },
-    { code: '<Row className="rounded-lg border p-3">x</Row>', errors: [{ messageId: "addPadding", data: { cls: "p-3", name: "Row" } }] },
+    {
+      code: '<Row className="rounded-lg border p-3">x</Row>',
+      errors: [
+        { messageId: "radius", data: { cls: "rounded-lg", name: "Row" } },
+        { messageId: "border", data: { cls: "border", name: "Row", prop: "border" } },
+        { messageId: "addPadding", data: { cls: "p-3", name: "Row" } },
+      ],
+    },
+    { code: '<Col className="p-0.5">x</Col>', errors: [{ messageId: "addPadding" }] },
+    // The library's color variables written by hand keep one color in every theme and state.
+    { code: '<Card className="border-(--color-border-primary)">x</Card>', errors: [{ messageId: "color", data: { cls: "border-(--color-border-primary)", name: "Card" } }] },
+    { code: '<Text className="text-(--color-text-tertiary)">x</Text>', errors: [{ messageId: "color" }] },
+    { code: '<Card className="hover:bg-[var(--color-bg-tertiary)]">x</Card>', errors: [{ messageId: "color" }] },
+    // Corners by hand: the shape props follow the size.
+    { code: '<Button className="rounded-md">x</Button>', errors: [{ messageId: "radius", data: { cls: "rounded-md", name: "Button" } }] },
+    { code: '<Card className="rounded-[4px]">x</Card>', errors: [{ messageId: "radius" }] },
+    { code: '<Badge className="rounded">x</Badge>', errors: [{ messageId: "radius" }] },
+    // Borders by hand, side by side with the prop to use.
+    { code: '<Stack className="border-t">x</Stack>', errors: [{ messageId: "border", data: { cls: "border-t", name: "Stack", prop: "borderT" } }] },
+    { code: '<Col className="border-s">x</Col>', errors: [{ messageId: "border", data: { cls: "border-s", name: "Col", prop: "borderStart" } }] },
     // Alert and Tooltip size their text in the stylesheet.
     { code: '<Alert className="text-sm">x</Alert>', errors: [{ messageId: "fontSize", data: { cls: "text-sm", name: "Alert" } }] },
     { code: '<Tooltip className="text-xs">x</Tooltip>', errors: [{ messageId: "fontSize", data: { cls: "text-xs", name: "Tooltip" } }] },

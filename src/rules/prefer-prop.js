@@ -24,12 +24,13 @@ export default {
   meta: {
     type: "suggestion",
     fixable: "code",
-    docs: { description: "Use the VaneUI prop instead of a Tailwind class it emits", url: docs("prefer-prop") },
+    docs: { description: "Use the VaneUI prop instead of a Tailwind class it emits, and drop classes the component already adds", url: docs("prefer-prop") },
     schema: [],
     messages: {
       useProp: 'Replace the "{{cls}}" class with the {{prop}} prop: <{{name}} {{prop}}>.',
       isDefault: 'Remove the "{{cls}}" class: <{{name}}> already does this by default ({{prop}}).',
       alreadySet: 'Remove the "{{cls}}" class: the {{prop}} prop on this <{{name}}> already does the same.',
+      builtIn: 'Remove the "{{cls}}" class: <{{name}}> always adds it, so it changes nothing.',
     },
   },
   create(context) {
@@ -57,7 +58,11 @@ export default {
       const found = [];
       for (const cls of new Set(tokens)) {
         const prop = comp.classes.get(cls);
-        if (!prop) continue;
+        if (!prop) {
+          // A class the component renders whatever its props (mx-auto on a Container).
+          if (comp.builtIn.has(cls) && !onWrapper) found.push({ cls, prop: "", messageId: "builtIn", fixable: isStatic });
+          continue;
+        }
         const category = comp.categories.get(prop);
         if (paired.has(category)) continue;
         // On a wrapped field the class styles the wrapper, and only some props go there.
