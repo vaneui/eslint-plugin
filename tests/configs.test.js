@@ -5,7 +5,8 @@ import fs from "node:fs";
 import { it } from "node:test";
 import plugin from "../src/index.js";
 
-const readme = fs.readFileSync(new URL("../README.md", import.meta.url), "utf8");
+// Line endings as git checks the file out: CRLF on Windows with core.autocrlf.
+const readme = fs.readFileSync(new URL("../README.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const rules = Object.keys(plugin.rules ?? {});
 
 it("puts every rule in recommended and strict", () => {

@@ -30,7 +30,7 @@ const eslint = new ESLint(options);
  */
 function expected(file) {
   const out = [];
-  const lines = fs.readFileSync(file, "utf8").split("\n");
+  const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
   for (const [i, line] of lines.entries()) {
     const m = /\/\* expect: ([^*]+) \*\//.exec(line);
     if (!m) continue;

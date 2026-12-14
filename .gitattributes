@@ -1,0 +1,4 @@
+# Keep LF in every checkout, also on Windows with core.autocrlf: the tests read
+# the README and the fixtures line by line.
+* text=auto eol=lf
+*.png binary
