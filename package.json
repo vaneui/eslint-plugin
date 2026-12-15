@@ -64,7 +64,7 @@
     "@types/estree-jsx": "^1.0.5",
     "@types/node": "^24.0.0",
     "@typescript-eslint/parser": "^8.75.0",
-    "@vaneui/ui": "^1.10.2",
+    "@vaneui/ui": "^1.12.1",
     "eslint": "^10.17.0",
     "oxlint": "^1.97.0",
     "publint": "^0.3.25",

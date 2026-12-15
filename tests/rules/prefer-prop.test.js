@@ -1,6 +1,9 @@
 // prefer-prop: a Tailwind class in className that a VaneUI prop emits on that component, or one
 // the component always adds.
 
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { onFieldWrapper } from "../../src/rules/prefer-prop.js";
 import { run } from "../helpers.js";
 
 run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input, Select, Container, Grid3, PageTitle, Title", {
@@ -30,11 +33,8 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     '<Img src="a.png" alt="" className="hidden dark:block" />',
     '<Row className="flex md:hidden">x</Row>',
     // A Select, or an Input with a section, puts className on a wrapper around the field, and
-    // flex1 would go to the field inside: not the same.
-    '<Input startSection={<Search />} className="flex-1" />',
+    // minW0 is not a prop of the field.
     '<Input endSection="kg" className="min-w-0" />',
-    '<Select className="flex-1"><option>a</option></Select>',
-    '<Input {...field} className="flex-1" />',
     // The field's default width is the field's, not the wrapper's.
     '<Select className="w-full"><option>a</option></Select>',
     // A class the component adds itself, on a wrapped field: className goes to the wrapper.
@@ -62,6 +62,14 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     // Props the wrapper takes (width, shrink, hide and show) still convert on a wrapped field.
     { code: '<Select className="shrink-0"><option>a</option></Select>', output: "<Select noShrink><option>a</option></Select>", errors: [{ messageId: "useProp" }] },
     { code: '<Input startSection="https://" className="w-fit" />', output: '<Input startSection="https://" wFit />', errors: [{ messageId: "useProp" }] },
+    // The flex props go to the wrapper too (from @vaneui/ui 1.11.0), and so do the alignSelf
+    // props (from 1.12.1): a class and the prop land on the same box.
+    { code: '<Input startSection={<Search />} className="flex-1" />', output: "<Input startSection={<Search />} flex1 />", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Input" } }] },
+    { code: '<Select className="flex-1"><option>a</option></Select>', output: "<Select flex1><option>a</option></Select>", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Select" } }] },
+    { code: '<Input {...field} className="flex-none" />', output: "<Input {...field} flexNone />", errors: [{ messageId: "useProp" }] },
+    { code: '<Input endSection={<Kbd>K</Kbd>} className="w-64 self-center" />', output: '<Input endSection={<Kbd>K</Kbd>} alignSelfCenter className="w-64" />', errors: [{ messageId: "useProp", data: { cls: "self-center", prop: "alignSelfCenter", name: "Input" } }] },
+    { code: '<Select className="self-end"><option>a</option></Select>', output: "<Select alignSelfEnd><option>a</option></Select>", errors: [{ messageId: "useProp" }] },
+    { code: '<Input className="self-start" />', output: "<Input alignSelfStart />", errors: [{ messageId: "useProp" }] },
     { code: '<Text className="text-center italic">x</Text>', output: "<Text textCenter italic>x</Text>", errors: 2 },
     { code: '<Button className="rounded-full">x</Button>', output: "<Button pill>x</Button>", errors: [{ messageId: "useProp", data: { cls: "rounded-full", prop: "pill", name: "Button" } }] },
     // The library breakpoints count: max-mobile:, max-tablet:, max-desktop:.
@@ -101,4 +109,17 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     // Reported without a fix: a class that holds a double quote cannot be moved into a quoted attribute.
     { code: `<Col className={'min-w-0 content-["x"]'}>x</Col>`, output: null, errors: 1 },
   ],
+});
+
+// The flex props went to the field inside before @vaneui/ui 1.11.0, so a class on the wrapper of
+// an older Select or sectioned Input is not the same as the prop there.
+test("flex props count as wrapper props from @vaneui/ui 1.11.0", () => {
+  assert.equal(onFieldWrapper("flex1", "1.10.2"), false);
+  assert.equal(onFieldWrapper("flexNone", "1.0.0"), false);
+  assert.equal(onFieldWrapper("flex1", "1.11.0"), true);
+  assert.equal(onFieldWrapper("flexAuto", "1.12.1"), true);
+  assert.equal(onFieldWrapper("flex1", "2.0.0"), true);
+  assert.equal(onFieldWrapper("noShrink", "1.0.0"), true);
+  assert.equal(onFieldWrapper("alignSelfCenter", "1.12.1"), true);
+  assert.equal(onFieldWrapper("minW0", "1.12.1"), false);
 });

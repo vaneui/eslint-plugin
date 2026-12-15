@@ -55,6 +55,10 @@ export function Mistakes() {
         <Input /* expect: accessible-name */ placeholder="Search" />
         <Button>Go</Button>
       </Row>
+      <Row>
+        <Input /* expect: prefer-prop */ aria-label="Weight" endSection="kg" className="flex-1" />
+        <Button>Save</Button>
+      </Row>
     </Stack>
   );
 }

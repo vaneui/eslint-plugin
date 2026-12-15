@@ -9,6 +9,19 @@ while the version is below 1.0 and a major after it.
 
 ## Unreleased
 
+### Added
+
+- `prefer-prop` reports `flex-1`, `flex-auto` and `flex-none` in the `className` of a `Select` or an
+  `Input` with `startSection` or `endSection`, and offers `flex1`, `flexAuto` and `flexNone`, when
+  the installed `@vaneui/ui` is 1.11.0 or later: from that release the props go to the wrapper
+  around the field, like `className`. It left those classes alone before, and the README already
+  listed `flex-1` among the reported classes. `self-center` and the other `self-*` classes on
+  these fields become `alignSelfCenter` and the other `alignSelf*` props, which `@vaneui/ui` 1.12.1
+  added to `Input`, `Select` and `Textarea`.
+- The bundled snapshot, used when `@vaneui/ui` cannot be resolved from the linted file, is read
+  from `@vaneui/ui` 1.12.1, with `minHDvh`, `hDvh`, `textBalance`, `textPretty` and the other props
+  of that release.
+
 ## 0.2.2
 
 `2026-12-14`

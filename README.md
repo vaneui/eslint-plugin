@@ -152,7 +152,7 @@ A class the component always adds is reported as one to remove: `mx-auto` on a `
 <PageTitle italic>                            // ✅
 ```
 
-No fix is offered when `className` is not a plain string (`cn(...)`, a template), when another prop of the same category is set (the class may override it on purpose), or when the class has the important mark (`!rounded-none`, `p-4!`), which may guard against something else. A class paired with a variant of the same kind (`hidden dark:block`) is left alone, since one prop cannot say both. On a `Select`, and on an `Input` with `startSection` or `endSection`, `className` goes to the wrapper around the field, so only the classes of the wrapper's props (`flex-1`, `shrink-0`, the widths, `max-mobile:hidden`) are reported. Defaults follow the ThemeProviders of your app, like [`no-default-prop`](#no-default-prop).
+No fix is offered when `className` is not a plain string (`cn(...)`, a template), when another prop of the same category is set (the class may override it on purpose), or when the class has the important mark (`!rounded-none`, `p-4!`), which may guard against something else. A class paired with a variant of the same kind (`hidden dark:block`) is left alone, since one prop cannot say both. On a `Select`, and on an `Input` with `startSection` or `endSection`, `className` goes to the wrapper around the field, so only the classes of the wrapper's props (`shrink-0`, the widths, `max-mobile:hidden`, and with `@vaneui/ui` 1.11.0 or later `flex-1`, with 1.12.1 or later `self-center` and the other `self-*` classes) are reported. Defaults follow the ThemeProviders of your app, like [`no-default-prop`](#no-default-prop).
 
 ### `no-default-prop`
 
