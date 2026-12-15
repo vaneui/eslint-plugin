@@ -1,6 +1,6 @@
 {
   "name": "@vaneui/eslint-plugin",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "ESLint and Oxlint rules for @vaneui/ui code: Tailwind classes that have a prop, props that repeat a default, conflicting props, and layout and accessibility mistakes. Rules read the installed @vaneui/ui, most fix themselves.",
   "author": "VaneUI <hello@vaneui.com> (https://vaneui.com)",
   "license": "MIT",

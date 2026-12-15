@@ -9,6 +9,10 @@ while the version is below 1.0 and a major after it.
 
 ## Unreleased
 
+## 0.2.3
+
+`2026-12-15`
+
 ### Added
 
 - `prefer-prop` reports `flex-1`, `flex-auto` and `flex-none` in the `className` of a `Select` or an
