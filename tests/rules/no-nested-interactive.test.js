@@ -26,20 +26,20 @@ run("no-nested-interactive", "Button, Card, Link, IconButton, NavLink, Text, Row
     '<Card href="/x"><Button tag={as}>Open</Button></Card>',
   ],
   invalid: [
-    { code: '<Link href="/docs"><Button>Docs</Button></Link>', errors: [{ messageId: "nested", data: { name: "Button", host: "Link" } }] },
-    { code: '<Card href="/x"><IconButton aria-label="More" /></Card>', errors: [{ messageId: "nested", data: { name: "IconButton", host: "Card" } }] },
-    { code: '<Button><Link href="/x">x</Link></Button>', errors: [{ messageId: "nested", data: { name: "Link", host: "Button" } }] },
+    { code: '<Link href="/docs"><Button>Docs</Button></Link>', errors: [{ messageId: "nested", data: { name: "Button", host: "Link", as: "tag" } }] },
+    { code: '<Card href="/x"><IconButton aria-label="More" /></Card>', errors: [{ messageId: "nested", data: { name: "IconButton", host: "Card", as: "tag" } }] },
+    { code: '<Button><Link href="/x">x</Link></Button>', errors: [{ messageId: "nested", data: { name: "Link", host: "Button", as: "tag" } }] },
     { code: '<NavLink href="/x"><Button>y</Button></NavLink>', errors: 1 },
     // Router links: Next.js, React Router and others.
-    { code: '<NextLink href="/docs"><Button>Docs</Button></NextLink>', errors: [{ messageId: "nested", data: { name: "Button", host: "NextLink" } }] },
+    { code: '<NextLink href="/docs"><Button>Docs</Button></NextLink>', errors: [{ messageId: "nested", data: { name: "Button", host: "NextLink", as: "tag" } }] },
     { code: '<RouterLink to="/docs"><IconButton aria-label="Docs" /></RouterLink>', errors: 1 },
     // Plain HTML hosts.
-    { code: '<a href="/x"><Button>x</Button></a>', errors: [{ messageId: "nested", data: { name: "Button", host: "a" } }] },
-    { code: "<button><Checkbox /></button>", errors: [{ messageId: "nested", data: { name: "Checkbox", host: "button" } }] },
+    { code: '<a href="/x"><Button>x</Button></a>', errors: [{ messageId: "nested", data: { name: "Button", host: "a", as: "tag" } }] },
+    { code: "<button><Checkbox /></button>", errors: [{ messageId: "nested", data: { name: "Checkbox", host: "button", as: "tag" } }] },
     // A VaneUI component rendered as a link or button.
     { code: '<Card tag="button" onClick={open}><Button>x</Button></Card>', errors: 1 },
     // A tag that renders a link or a router link is still interactive.
-    { code: '<Stack href="/x"><Button tag="a" href="/y">y</Button></Stack>', errors: [{ messageId: "nested", data: { name: "Button", host: "Stack" } }] },
+    { code: '<Stack href="/x"><Button tag="a" href="/y">y</Button></Stack>', errors: [{ messageId: "nested", data: { name: "Button", host: "Stack", as: "tag" } }] },
     { code: '<Card href="/x"><Button tag={NextLink} href="/y">y</Button></Card>', errors: 1 },
     // A Badge with href is a link.
     { code: '<Button><Badge href="/inbox">3</Badge></Button>', errors: 1 },

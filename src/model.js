@@ -16,6 +16,8 @@ import { createRequire } from "node:module";
  * @property {boolean} sizesText Its size prop sets its font size (with padding, gap and radius).
  * @property {Set<string>} builtIn Classes it always renders, whatever its props.
  * @property {boolean} surface An appearance paints its background, not only its text.
+ * @property {Map<string, string>} renamed The library's renamed props, old name -> new name. Both are
+ *   in `categories` and do the same; `defaults` and `classes` hold the new name only.
  */
 
 /**
@@ -24,6 +26,8 @@ import { createRequire } from "node:module";
  * @property {"installed" | "snapshot"} source
  * @property {Map<string, ComponentModel>} components Keyed by the exported component name.
  * @property {Record<string, readonly string[]>} keys `ComponentKeys`: each category's props in the library's order.
+ * @property {boolean} newNames The library knows the new prop names: `as` next to `tag`, `prefix` and
+ *   `suffix` next to `startSection` and `endSection`, and those of `DeprecatedKeys`.
  */
 
 /**
@@ -46,6 +50,8 @@ import { createRequire } from "node:module";
  * @property {Record<string, string>} classes Tailwind class -> the prop that emits it (the same
  *   on every component that emits it).
  * @property {Record<string, SnapshotComponent>} components
+ * @property {Record<string, string>} [renamed] `DeprecatedKeys`: old prop name -> new name. Missing for
+ *   a library from before the new names.
  */
 
 /**
@@ -214,6 +220,8 @@ export function snapshotFromLibrary(ui, version) {
   const theme = ui.defaultTheme;
   /** @type {Record<string, readonly string[]>} */
   const keys = ui.ComponentKeys;
+  /** @type {Record<string, string> | undefined} */
+  const renamed = ui.DeprecatedKeys;
   /** @type {Record<string, SnapshotComponent>} */
   const components = {};
   /** @type {Record<string, string>} */
@@ -240,7 +248,7 @@ export function snapshotFromLibrary(ui, version) {
       }
     }
     emitted.set(name, own);
-    const defaults = Object.keys(node.defaults ?? {}).filter((k) => node.defaults[k] === true && props.has(k)).sort();
+    const defaults = Object.keys(node.defaults ?? {}).filter((k) => node.defaults[k] === true && props.has(k) && !renamed?.[k]).sort();
     /** @type {SnapshotComponent} */
     const entry = { theme: found.path, defaults, categories };
     if (sizesText(node)) entry.text = true;
@@ -255,7 +263,7 @@ export function snapshotFromLibrary(ui, version) {
     const noClass = comp.categories.flatMap((c) => keys[c]).filter((p) => withClass.has(p) && !own.has(p));
     if (noClass.length) comp.noClass = noClass;
   }
-  return { version, keys, classes, components };
+  return { version, keys, classes, components, ...(renamed && { renamed: { ...renamed } }) };
 }
 
 /**
@@ -266,6 +274,7 @@ export function snapshotFromLibrary(ui, version) {
 function modelFromSnapshot(snap, source) {
   /** @type {Map<string, ComponentModel>} */
   const components = new Map();
+  const renamed = new Map(Object.entries(snap.renamed ?? {}));
   for (const [name, c] of Object.entries(snap.components)) {
     /** @type {Map<string, string>} */
     const categories = new Map();
@@ -274,9 +283,9 @@ function modelFromSnapshot(snap, source) {
     /** @type {Map<string, string>} */
     const classes = new Map();
     for (const [cls, prop] of Object.entries(snap.classes)) if (categories.has(prop) && !noClass.has(prop)) classes.set(cls, prop);
-    components.set(name, { theme: c.theme, defaults: new Set(c.defaults), categories, classes, sizesText: c.text === true, builtIn: new Set(c.builtIn), surface: c.surface === true });
+    components.set(name, { theme: c.theme, defaults: new Set(c.defaults), categories, classes, sizesText: c.text === true, builtIn: new Set(c.builtIn), surface: c.surface === true, renamed });
   }
-  return { version: snap.version, source, components, keys: snap.keys };
+  return { version: snap.version, source, components, keys: snap.keys, newNames: snap.renamed !== undefined };
 }
 
 /** @type {Model | undefined} */
@@ -331,6 +340,26 @@ export function modelFor(filename) {
 }
 
 /**
+ * A prop under the name the library uses now: `desktopHide` -> `laptopHide`.
+ * @param {ComponentModel} comp
+ * @param {string} prop
+ */
+export const currentName = (comp, prop) => comp.renamed.get(prop) ?? prop;
+
+/**
+ * The props of a `themeDefaults` node under their current names. As in the library, the new name of
+ * a renamed prop wins over the old one.
+ * @template V
+ * @param {ComponentModel} comp
+ * @param {Iterable<[string, V]>} entries
+ * @returns {Map<string, V>}
+ */
+export function currentProps(comp, entries) {
+  const given = new Map(entries);
+  return new Map([...given].filter(([prop]) => currentName(comp, prop) === prop || !given.has(currentName(comp, prop))).map(([prop, v]) => [currentName(comp, prop), v]));
+}
+
+/**
  * Applies the app's ThemeProvider `themeDefaults` (from `settings.vaneui.themeDefaults`)
  * to a component's defaults: a prop set to true replaces the default of its category,
  * a prop set to false is no longer a default.
@@ -347,7 +376,7 @@ export function defaultsWith(comp, themeDefaults) {
   for (const part of comp.theme.split(".")) node = node?.[part];
   if (!node || typeof node !== "object") return comp.defaults;
   const out = new Set(comp.defaults);
-  for (const [prop, on] of Object.entries(node)) {
+  for (const [prop, on] of currentProps(comp, Object.entries(node))) {
     if (typeof on !== "boolean" || !comp.categories.has(prop)) continue;
     if (on) {
       const category = comp.categories.get(prop);

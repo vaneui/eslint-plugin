@@ -9,3 +9,6 @@ coverage/
 .claude/worktrees/
 .fix-*.tsx
 .oxlintrc-*.json
+
+# The library stand-in of a test project
+!tests/fixtures/renamed/node_modules/

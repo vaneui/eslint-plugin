@@ -133,6 +133,8 @@ Each message says what is wrong, what it breaks, and what to write instead.
 
 Only elements imported from `@vaneui/ui` (or `@vaneui/ui/<component>`) are checked, also under another name (`import { Button as B }`) or a namespace (`<V.Button>`). A component of your own named `Button` is left alone.
 
+Some `@vaneui/ui` props have a new name: `as` was `tag`, `prefix` and `suffix` were `startSection` and `endSection`, `laptopHide` was `desktopHide`. The rules read both names and suggest the new one when the installed library has it. With an older library they read and suggest the old one.
+
 ### `prefer-prop`
 
 A class in `className` that a VaneUI prop emits on that component: `items-center`, `min-w-0`, `flex-1`, `text-center`, `rounded-full`, `max-mobile:hidden` (`mobileHide`) and about 160 others, each on the components that take its prop. The prop keeps the code shorter, and the class can fight the theme. The fix moves every such class to its prop in one step. A class that repeats the default, or a prop already set, is removed.
@@ -224,7 +226,7 @@ Colors are reported only on components with appearance props, so `<Overlay class
 
 ### `prefer-layout-component`
 
-A `div`, `section`, `nav` or other plain element laid out with `flex`, or a `grid` of 2 to 6 equal columns (`grid-cols-3`). `Row`, `Col` and `Stack` set the direction, gap and alignment with props, and `Grid2` to `Grid6` collapse to one column on phones. Keep the element with `tag="nav"`. A grid with a custom template, rows or no columns at all (layers stacked in one cell, centering) is left alone.
+A `div`, `section`, `nav` or other plain element laid out with `flex`, or a `grid` of 2 to 6 equal columns (`grid-cols-3`). `Row`, `Col` and `Stack` set the direction, gap and alignment with props, and `Grid2` to `Grid6` collapse to one column on phones. Keep the element with `as="nav"`. A grid with a custom template, rows or no columns at all (layers stacked in one cell, centering) is left alone.
 
 ```tsx
 <div className="flex flex-col gap-4">   // ⚠️
@@ -247,7 +249,7 @@ A filled or bordered component between the two (`filled`, `border`, `borderT`...
 
 ### `stacked-row-stretch`
 
-A `Row` with `mobileStack`, `tabletStack` or `desktopStack` keeps its default `itemsCenter`, so once it stacks, the cards in it shrink to their content and center. Add `itemsStretch` to the Row, or a matching `*WFull` prop to the children. Children that are full width by default (`Field`, `Input`, `Select`, `Alert`, `Table`) are fine.
+A `Row` with `mobileStack`, `tabletStack` or `laptopStack` keeps its default `itemsCenter`, so once it stacks, the cards in it shrink to their content and center. Add `itemsStretch` to the Row, or a matching `*WFull` prop to the children. Children that are full width by default (`Field`, `Input`, `Select`, `Alert`, `Table`) are fine.
 
 ```tsx
 <Row tabletStack><Card>...</Card><Card>...</Card></Row>                // ⚠️
@@ -278,7 +280,7 @@ An `Input`, `Textarea` or `Select` with no label: a `placeholder` is not one, so
 
 ### `button-type`
 
-A `Button` or `IconButton` inside a `form` (or a component with `tag="form"`) without `type`. The browser treats it as a submit button, so a click on Cancel submits the form. A link button (`href`) is fine.
+A `Button` or `IconButton` inside a `form` (or a component with `as="form"`) without `type`. The browser treats it as a submit button, so a click on Cancel submits the form. A link button (`href`) is fine.
 
 ```tsx
 <form><Button onClick={cancel}>Cancel</Button></form>               // ❌
@@ -287,7 +289,7 @@ A `Button` or `IconButton` inside a `form` (or a component with `tag="form"`) wi
 
 ### `no-clickable-card`
 
-A `Card` with `onClick` and no `href` renders a `div`: the keyboard cannot reach it and screen readers do not announce it as a control. Use `href` to navigate, `tag="button"` for an action, or put a `Button` inside.
+A `Card` with `onClick` and no `href` renders a `div`: the keyboard cannot reach it and screen readers do not announce it as a control. Use `href` to navigate, `as="button"` for an action, or put a `Button` inside.
 
 ```tsx
 <Card onClick={() => go("/x")}>   // ❌
@@ -296,11 +298,11 @@ A `Card` with `onClick` and no `href` renders a `div`: the keyboard cannot reach
 
 ### `no-nested-interactive`
 
-A link or button inside another link or button: a `Button` in a `Link` (VaneUI's, or a router's `Link`, `NextLink` or `RouterLink` with `href` or `to`), an `IconButton` in a `Card href`. Browsers repair the markup in different ways, and the inner control cannot be reached. Give the outer component `href` and `tag` instead. A `tag` decides the element: `<Button tag="span">` inside a link is fine, and `<Stack tag="a">` or `tag={NextLink}` counts as a link.
+A link or button inside another link or button: a `Button` in a `Link` (VaneUI's, or a router's `Link`, `NextLink` or `RouterLink` with `href` or `to`), an `IconButton` in a `Card href`. Browsers repair the markup in different ways, and the inner control cannot be reached. Give the outer component `href` and `as` instead. `as` decides the element: `<Button as="span">` inside a link is fine, and `<Stack tag="a">` or `tag={NextLink}` counts as a link.
 
 ```tsx
 <Link href="/docs"><Button>Docs</Button></Link>   // ❌
-<Button href="/docs" tag={NextLink}>Docs</Button> // ✅
+<Button href="/docs" as={NextLink}>Docs</Button>  // ✅
 ```
 
 ## Settings

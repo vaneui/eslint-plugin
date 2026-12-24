@@ -6,6 +6,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { defaultsWith, modelFor, resolveThemeNode, snapshotFromLibrary, snapshotModel } from "../src/model.js";
+import { renamedFilename } from "./helpers.js";
 
 const require = createRequire(import.meta.url);
 const ui = require("@vaneui/ui");
@@ -90,5 +91,26 @@ describe("model", () => {
     assert.ok(!out.has("insetRing"));
     // Another component's node changes nothing.
     assert.equal(defaultsWith(button, { badge: { md: true } }), button.defaults);
+  });
+
+  it("reads a renamed prop as one prop with two names", () => {
+    const model = modelFor(renamedFilename);
+    const row = /** @type {any} */ (model.components.get("Row"));
+    assert.equal(model.source, "installed");
+    assert.equal(model.newNames, true);
+    assert.equal(row.renamed.get("desktopHide"), "laptopHide");
+    for (const name of ["laptopHide", "desktopHide"]) assert.equal(row.categories.get(name), "hide", name);
+    // Classes and defaults hold the new name only.
+    assert.equal(row.classes.get("max-desktop:hidden"), "laptopHide");
+    assert.ok(![...row.classes.values()].some((prop) => row.renamed.has(prop)));
+    assert.deepEqual([...defaultsWith(row, { row: { desktopHide: true } })].filter((p) => /Hide$/.test(p)), ["laptopHide"]);
+    // The new name wins.
+    assert.ok(!defaultsWith(row, { row: { laptopHide: false, desktopHide: true } }).has("laptopHide"));
+  });
+
+  it("knows the old names only for a library from before the new ones", () => {
+    const { DeprecatedKeys: _, ...before } = require(path.join(here, "fixtures", "renamed", "node_modules", "@vaneui", "ui"));
+    assert.equal(snapshotFromLibrary(before, "1.0.0").renamed, undefined);
+    assert.deepEqual(snapshotFromLibrary({ ...before, DeprecatedKeys: { tag: "as" } }, "1.0.0").renamed, { tag: "as" });
   });
 });

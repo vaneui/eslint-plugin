@@ -14,6 +14,9 @@ import plugin from "../src/index.js";
 
 export const filename = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "file.tsx");
 
+/** A file of a project whose @vaneui/ui has the new prop names (`as`, `prefix`, `laptopHide`...). */
+export const renamedFilename = path.join(path.dirname(filename), "renamed", "src", "file.tsx");
+
 export const tester = new RuleTester({
   languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
 });
@@ -28,15 +31,16 @@ export const tester = new RuleTester({
  * @param {string} name Rule name without the plugin prefix.
  * @param {string} imports
  * @param {{ valid: Case[], invalid: Case[] }} cases
+ * @param {string} [file] The linted file, for the @vaneui/ui it resolves.
  */
-export function run(name, imports, cases) {
+export function run(name, imports, cases, file = filename) {
   const rule = /** @type {any} */ (plugin.rules)?.[name];
   if (!rule) throw new Error(`No rule ${name}`);
   const head = `import { ${imports} } from "@vaneui/ui";\n`;
   /** @param {Case} c */
   const wrap = (c) => {
-    if (typeof c === "string") return { code: head + c, filename };
-    return { filename, ...c, code: head + c.code, ...(typeof c.output === "string" ? { output: head + c.output } : {}) };
+    if (typeof c === "string") return { code: head + c, filename: file };
+    return { filename: file, ...c, code: head + c.code, ...(typeof c.output === "string" ? { output: head + c.output } : {}) };
   };
   tester.run(name, rule, { valid: cases.valid.map(wrap), invalid: /** @type {any[]} */ (cases.invalid.map(wrap)) });
 }
