@@ -6,7 +6,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { defaultsWith, modelFor, resolveThemeNode, snapshotFromLibrary, snapshotModel } from "../src/model.js";
-import { renamedFilename } from "./helpers.js";
+import { filename, olderFilename } from "./helpers.js";
 
 const require = createRequire(import.meta.url);
 const ui = require("@vaneui/ui");
@@ -94,7 +94,7 @@ describe("model", () => {
   });
 
   it("reads a renamed prop as one prop with two names", () => {
-    const model = modelFor(renamedFilename);
+    const model = modelFor(filename);
     const row = /** @type {any} */ (model.components.get("Row"));
     assert.equal(model.source, "installed");
     assert.equal(model.newNames, true);
@@ -109,7 +109,11 @@ describe("model", () => {
   });
 
   it("knows the old names only for a library from before the new ones", () => {
-    const { DeprecatedKeys: _, ...before } = require(path.join(here, "fixtures", "renamed", "node_modules", "@vaneui", "ui"));
+    const row = /** @type {any} */ (modelFor(olderFilename).components.get("Row"));
+    assert.equal(modelFor(olderFilename).newNames, false);
+    assert.equal(row.classes.get("max-desktop:hidden"), "desktopHide");
+    assert.ok(!row.categories.has("laptopHide"));
+    const before = require(path.join(here, "fixtures", "older", "node_modules", "@vaneui", "ui"));
     assert.equal(snapshotFromLibrary(before, "1.0.0").renamed, undefined);
     assert.deepEqual(snapshotFromLibrary({ ...before, DeprecatedKeys: { tag: "as" } }, "1.0.0").renamed, { tag: "as" });
   });

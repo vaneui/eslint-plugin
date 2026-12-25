@@ -29,7 +29,7 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
     '<Col className="text-lg">x</Col>',
     '<Card className="text-sm">x</Card>',
     // A zero on a component without that spacing of its own changes nothing a prop would.
-    '<Col tag="ul" className="list-none p-0">x</Col>',
+    '<Col as="ul" className="list-none p-0">x</Col>',
     '<Text className="p-0">x</Text>',
     // The library's own variables for things other than color.
     '<Text className="text-(length:--fs-lg)">x</Text>',

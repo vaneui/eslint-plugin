@@ -75,8 +75,8 @@ export function SignUp() {
         <Field label="Email" description="We never share it." error={errors.email}>
           <Input type="email" />
         </Field>
-        <Field type="url" label="Homepage" startSection="https://" />
-        <Input aria-label="Search" startSection={<Search />} placeholder="Search docs" />
+        <Field type="url" label="Homepage" prefix="https://" />
+        <Input aria-label="Search" prefix={<Search />} placeholder="Search docs" />
         <Button filled>Create Account</Button>
       </Col>
     </Card>
@@ -123,7 +123,7 @@ export function Settings_() {
         </AccordionItem>
       </Accordion>
       <Breadcrumb>
-        <BreadcrumbItem href="/" tag={NextLink}>Home</BreadcrumbItem>
+        <BreadcrumbItem href="/" as={NextLink}>Home</BreadcrumbItem>
         <BreadcrumbItem>Button</BreadcrumbItem>
       </Breadcrumb>
       <AvatarGroup aria-label="Editors" max={3}>
@@ -197,11 +197,11 @@ export function Settings_() {
 
 export function Sidebar({ path }: { path: string }) {
   return (
-    <Col tag="nav" aria-label="Settings" noGap glide>
-      <NavLink href="/dashboard" tag={NextLink} active={path === "/dashboard"}><Home /> Dashboard</NavLink>
-      <NavLink href="/settings" tag={NextLink} indicatorStart><Settings /> Settings</NavLink>
+    <Col as="nav" aria-label="Settings" noGap glide>
+      <NavLink href="/dashboard" as={NextLink} active={path === "/dashboard"}><Home /> Dashboard</NavLink>
+      <NavLink href="/settings" as={NextLink} indicatorStart><Settings /> Settings</NavLink>
       <Row tabletStack>
-        <Button href="/docs" tag={NextLink} mobileWFull>Documentation</Button>
+        <Button href="/docs" as={NextLink} mobileWFull>Documentation</Button>
       </Row>
     </Col>
   );

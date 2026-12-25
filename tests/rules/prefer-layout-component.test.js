@@ -25,11 +25,11 @@ run("prefer-layout-component", "Row", {
   invalid: [
     { code: '<div className="flex items-center gap-2" />', errors: [{ messageId: "flex", data: { tag: "div", classes: "flex items-center gap-2", use: "<Row>" } }] },
     { code: '<div className="flex flex-col gap-4" />', errors: [{ messageId: "flex", data: { tag: "div", classes: "flex flex-col gap-4", use: "<Col> (or <Stack>, which adds padding)" } }] },
-    { code: '<nav className="flex flex-col gap-2" />', errors: [{ messageId: "flex", data: { tag: "nav", classes: "flex flex-col gap-2", use: '<Col tag="nav"> (or <Stack tag="nav">, which adds padding)' } }] },
-    { code: '<ul className="flex gap-2" />', errors: [{ messageId: "flex", data: { tag: "ul", classes: "flex gap-2", use: '<Row tag="ul">' } }] },
+    { code: '<nav className="flex flex-col gap-2" />', errors: [{ messageId: "flex", data: { tag: "nav", classes: "flex flex-col gap-2", use: '<Col as="nav"> (or <Stack as="nav">, which adds padding)' } }] },
+    { code: '<ul className="flex gap-2" />', errors: [{ messageId: "flex", data: { tag: "ul", classes: "flex gap-2", use: '<Row as="ul">' } }] },
     { code: '<div className="grid grid-cols-3 gap-4" />', errors: [{ messageId: "grid", data: { tag: "div", classes: "grid grid-cols-3 gap-4", grid: "Grid3", tagProp: "" } }] },
-    { code: '<section className="grid grid-cols-2" />', errors: [{ messageId: "grid", data: { tag: "section", classes: "grid grid-cols-2", grid: "Grid2", tagProp: ' tag="section"' } }] },
-    { code: '<ul className="grid grid-cols-6 max-mobile:grid-cols-1" />', errors: [{ messageId: "grid", data: { tag: "ul", classes: "grid grid-cols-6 max-mobile:grid-cols-1", grid: "Grid6", tagProp: ' tag="ul"' } }] },
+    { code: '<section className="grid grid-cols-2" />', errors: [{ messageId: "grid", data: { tag: "section", classes: "grid grid-cols-2", grid: "Grid2", tagProp: ' as="section"' } }] },
+    { code: '<ul className="grid grid-cols-6 max-mobile:grid-cols-1" />', errors: [{ messageId: "grid", data: { tag: "ul", classes: "grid grid-cols-6 max-mobile:grid-cols-1", grid: "Grid6", tagProp: ' as="ul"' } }] },
     // Long class lists are cut after four classes.
     { code: '<div className="flex items-center justify-between gap-2 px-4 py-2" />', errors: [{ messageId: "flex", data: { tag: "div", classes: "flex items-center justify-between gap-2 ...", use: "<Row>" } }] },
     // Classes in cn() count too.

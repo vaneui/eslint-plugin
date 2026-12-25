@@ -9,14 +9,23 @@ while the version is below 1.0 and a major after it.
 
 ## Unreleased
 
+## 0.3.0
+
+`2026-12-25`
+
 ### Added
 
-- The rules know the new prop names of `@vaneui/ui`: `as` (it was `tag`), `prefix` and `suffix`
+- The rules know the new prop names of `@vaneui/ui` 1.17.0: `as` (it was `tag`), `prefix` and `suffix`
   (`startSection` and `endSection`), `laptopHide`, `laptopShow`, `laptopStack` and `laptopWFull`
   (`desktop*`), `flexNowrap` (`flexNoWrap`) and `radioGroup` (`radiogroup`). They read both names as
   one prop. Fixes and messages use the new name when the installed library has it, and the old name
   with an older library. Without this, `no-clickable-card` reported `<Card as="button" onClick>`,
   and `button-type` and `no-nested-interactive` did not see the element that `as` renders.
+
+### Changed
+
+- The bundled snapshot, used when `@vaneui/ui` cannot be resolved from the linted file, is read
+  from `@vaneui/ui` 1.17.0, so without an installed library the rules suggest the new names.
 
 ## 0.2.3
 

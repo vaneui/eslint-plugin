@@ -1,8 +1,8 @@
 // The props @vaneui/ui renamed (`tag` to `as`, `startSection` to `prefix`, `desktopHide` to
 // `laptopHide`...): with a release that has the new names, a rule reads either name and suggests the
-// new one. With an older release it knows the old names only.
+// new one. With an older release (fixtures/older) it knows the old names only.
 
-import { filename, renamedFilename, run } from "../helpers.js";
+import { olderFilename, run } from "../helpers.js";
 
 const NESTED = { messageId: "nested", data: { name: "Button", host: "Card", as: "as" } };
 
@@ -24,7 +24,6 @@ run(
       { code: "<Card onClick={open}>x</Card>", errors: [{ messageId: "clickable", data: { as: "as" } }] },
     ],
   },
-  renamedFilename,
 );
 
 run(
@@ -35,7 +34,7 @@ run(
     // This release does not read `as`, so the card stays a div.
     invalid: [{ code: '<Card as="button" onClick={open}>x</Card>', errors: [{ messageId: "clickable", data: { as: "tag" } }] }],
   },
-  filename,
+  olderFilename,
 );
 
 run(
@@ -48,7 +47,6 @@ run(
       { code: '<Card tag="form"><Button>Cancel</Button></Card>', errors: [{ messageId: "noType" }] },
     ],
   },
-  renamedFilename,
 );
 
 run(
@@ -70,7 +68,6 @@ run(
       { code: '<Card href="/x"><Button as="a" tag="span">y</Button></Card>', errors: [NESTED] },
     ],
   },
-  renamedFilename,
 );
 
 run(
@@ -83,7 +80,6 @@ run(
       { code: '<section className="grid grid-cols-2" />', errors: [{ messageId: "grid", data: { tag: "section", classes: "grid grid-cols-2", grid: "Grid2", tagProp: ' as="section"' } }] },
     ],
   },
-  renamedFilename,
 );
 
 run(
@@ -93,7 +89,6 @@ run(
     valid: ['<Field label="Plan" radioGroup options={plans} />', '<Field label="Plan" radiogroup options={plans} />'],
     invalid: [{ code: '<Field label="Plan" />', errors: [{ messageId: "noControl", data: { radioGroup: "radioGroup" } }] }],
   },
-  renamedFilename,
 );
 
 run(
@@ -113,7 +108,6 @@ run(
       { code: "<Row desktopStack><Card>a</Card></Row>", errors: [{ messageId: "shrinks", data: { stack: "desktopStack", child: "Card", wfull: "laptopWFull" } }] },
     ],
   },
-  renamedFilename,
 );
 
 run(
@@ -135,7 +129,6 @@ run(
       { code: '<Input prefix="https://" className="w-fit" />', output: '<Input prefix="https://" wFit />', errors: [{ messageId: "useProp" }] },
     ],
   },
-  renamedFilename,
 );
 
 run(
@@ -148,7 +141,6 @@ run(
       { code: "<Row flexWrap flexNowrap>x</Row>", errors: [{ messageId: "conflict" }] },
     ],
   },
-  renamedFilename,
 );
 
 /** @param {string} defaults @param {string} props @param {string} [more] */
@@ -176,5 +168,4 @@ run(
       { code: "<Row laptopStack>x</Row>", output: "<Row>x</Row>", settings: { vaneui: { themeDefaults: { row: { desktopStack: true } } } }, errors: REPEAT },
     ],
   },
-  renamedFilename,
 );

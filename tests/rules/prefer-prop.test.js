@@ -34,7 +34,7 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     '<Row className="flex md:hidden">x</Row>',
     // A Select, or an Input with a section, puts className on a wrapper around the field, and
     // minW0 is not a prop of the field.
-    '<Input endSection="kg" className="min-w-0" />',
+    '<Input suffix="kg" className="min-w-0" />',
     // The field's default width is the field's, not the wrapper's.
     '<Select className="w-full"><option>a</option></Select>',
     // A class the component adds itself, on a wrapped field: className goes to the wrapper.
@@ -61,13 +61,13 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     { code: '<Input className="flex-1" />', output: "<Input flex1 />", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Input" } }] },
     // Props the wrapper takes (width, shrink, hide and show) still convert on a wrapped field.
     { code: '<Select className="shrink-0"><option>a</option></Select>', output: "<Select noShrink><option>a</option></Select>", errors: [{ messageId: "useProp" }] },
-    { code: '<Input startSection="https://" className="w-fit" />', output: '<Input startSection="https://" wFit />', errors: [{ messageId: "useProp" }] },
+    { code: '<Input prefix="https://" className="w-fit" />', output: '<Input prefix="https://" wFit />', errors: [{ messageId: "useProp" }] },
     // The flex props go to the wrapper too (from @vaneui/ui 1.11.0), and so do the alignSelf
     // props (from 1.12.1): a class and the prop land on the same box.
-    { code: '<Input startSection={<Search />} className="flex-1" />', output: "<Input startSection={<Search />} flex1 />", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Input" } }] },
+    { code: '<Input prefix={<Search />} className="flex-1" />', output: "<Input prefix={<Search />} flex1 />", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Input" } }] },
     { code: '<Select className="flex-1"><option>a</option></Select>', output: "<Select flex1><option>a</option></Select>", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Select" } }] },
     { code: '<Input {...field} className="flex-none" />', output: "<Input {...field} flexNone />", errors: [{ messageId: "useProp" }] },
-    { code: '<Input endSection={<Kbd>K</Kbd>} className="w-64 self-center" />', output: '<Input endSection={<Kbd>K</Kbd>} alignSelfCenter className="w-64" />', errors: [{ messageId: "useProp", data: { cls: "self-center", prop: "alignSelfCenter", name: "Input" } }] },
+    { code: '<Input suffix={<Kbd>K</Kbd>} className="w-64 self-center" />', output: '<Input suffix={<Kbd>K</Kbd>} alignSelfCenter className="w-64" />', errors: [{ messageId: "useProp", data: { cls: "self-center", prop: "alignSelfCenter", name: "Input" } }] },
     { code: '<Select className="self-end"><option>a</option></Select>', output: "<Select alignSelfEnd><option>a</option></Select>", errors: [{ messageId: "useProp" }] },
     { code: '<Input className="self-start" />', output: "<Input alignSelfStart />", errors: [{ messageId: "useProp" }] },
     { code: '<Text className="text-center italic">x</Text>', output: "<Text textCenter italic>x</Text>", errors: 2 },

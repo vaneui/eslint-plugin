@@ -8,10 +8,10 @@ run("no-clickable-card", "Card, Button", {
     // A link, with onClick for tracking.
     '<Card href="/x" onClick={track}>x</Card>',
     // Rendered as a button, a label or a summary.
-    '<Card tag="button" type="button" onClick={open}>x</Card>',
-    '<Card tag="label" onClick={pick}>x</Card>',
+    '<Card as="button" type="button" onClick={open}>x</Card>',
+    '<Card as="label" onClick={pick}>x</Card>',
     // Another component decides what renders.
-    "<Card tag={Link} onClick={track}>x</Card>",
+    "<Card as={Link} onClick={track}>x</Card>",
     // Made focusable and given a role by hand.
     '<Card role="button" tabIndex={0} onClick={open} onKeyDown={key}>x</Card>',
     // The action is a Button inside.
@@ -19,7 +19,7 @@ run("no-clickable-card", "Card, Button", {
   ],
   invalid: [
     { code: "<Card onClick={open}>x</Card>", errors: [{ messageId: "clickable" }] },
-    { code: '<Card tag="article" onClick={open}>x</Card>', errors: [{ messageId: "clickable" }] },
+    { code: '<Card as="article" onClick={open}>x</Card>', errors: [{ messageId: "clickable" }] },
     // A role without tabIndex still cannot be reached with Tab.
     { code: '<Card role="button" onClick={open}>x</Card>', errors: [{ messageId: "clickable" }] },
   ],

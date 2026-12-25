@@ -14,8 +14,8 @@ import plugin from "../src/index.js";
 
 export const filename = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "file.tsx");
 
-/** A file of a project whose @vaneui/ui has the new prop names (`as`, `prefix`, `laptopHide`...). */
-export const renamedFilename = path.join(path.dirname(filename), "renamed", "src", "file.tsx");
+/** A file of a project whose @vaneui/ui is from before the new prop names (`as`, `prefix`, `laptopHide`...). */
+export const olderFilename = path.join(path.dirname(filename), "older", "src", "file.tsx");
 
 export const tester = new RuleTester({
   languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },

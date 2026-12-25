@@ -11,4 +11,4 @@ coverage/
 .oxlintrc-*.json
 
 # The library stand-in of a test project
-!tests/fixtures/renamed/node_modules/
+!tests/fixtures/older/node_modules/

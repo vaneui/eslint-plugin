@@ -133,7 +133,7 @@ Each message says what is wrong, what it breaks, and what to write instead.
 
 Only elements imported from `@vaneui/ui` (or `@vaneui/ui/<component>`) are checked, also under another name (`import { Button as B }`) or a namespace (`<V.Button>`). A component of your own named `Button` is left alone.
 
-Some `@vaneui/ui` props have a new name: `as` was `tag`, `prefix` and `suffix` were `startSection` and `endSection`, `laptopHide` was `desktopHide`. The rules read both names and suggest the new one when the installed library has it. With an older library they read and suggest the old one.
+Some props have a new name since `@vaneui/ui` 1.17.0: `as` was `tag`, `prefix` and `suffix` were `startSection` and `endSection`, `laptopHide` was `desktopHide`. The rules read both names and suggest the new one when the installed library has it. With an older library they read and suggest the old one.
 
 ### `prefer-prop`
 

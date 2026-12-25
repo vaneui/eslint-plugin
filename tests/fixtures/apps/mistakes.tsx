@@ -56,7 +56,7 @@ export function Mistakes() {
         <Button>Go</Button>
       </Row>
       <Row>
-        <Input /* expect: prefer-prop */ aria-label="Weight" endSection="kg" className="flex-1" />
+        <Input /* expect: prefer-prop */ aria-label="Weight" suffix="kg" className="flex-1" />
         <Button>Save</Button>
       </Row>
     </Stack>

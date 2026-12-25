@@ -13,7 +13,7 @@ run("stacked-row-stretch", "Row, Card, Col, Button, Badge, Input, Stack, Field, 
     // Children that fill the width where the row stacks.
     "<Row tabletStack><Col tabletWFull>a</Col><Col tabletWFull>b</Col></Row>",
     "<Row mobileStack><Col tabletWFull>a</Col></Row>",
-    "<Row tabletStack><Col desktopWFull>a</Col></Row>",
+    "<Row tabletStack><Col laptopWFull>a</Col></Row>",
     "<Row mobileStack><Card wFull>a</Card></Row>",
     '<Row mobileStack><Card className="w-full">a</Card></Row>',
     // Children that are full width by default fill the column anyway.
@@ -35,6 +35,6 @@ run("stacked-row-stretch", "Row, Card, Col, Button, Badge, Input, Stack, Field, 
     // One child that fills does not help the others.
     { code: "<Row mobileStack><Card wFull>a</Card><Card>b</Card></Row>", errors: 1 },
     // Children rendered by .map().
-    { code: "<Row desktopStack>{plans.map((p) => <Card key={p}>x</Card>)}</Row>", errors: [{ messageId: "shrinks", data: { stack: "desktopStack", child: "Card", wfull: "desktopWFull" } }] },
+    { code: "<Row laptopStack>{plans.map((p) => <Card key={p}>x</Card>)}</Row>", errors: [{ messageId: "shrinks", data: { stack: "laptopStack", child: "Card", wfull: "laptopWFull" } }] },
   ],
 });
