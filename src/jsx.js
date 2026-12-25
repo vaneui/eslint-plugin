@@ -173,6 +173,21 @@ export function stringValue(a) {
   return undefined;
 }
 
+/**
+ * The attribute that says which element a component renders: `as`, or `tag`, its old name. `as`
+ * wins, and only a library that knows it reads it.
+ * @param {FileInfo} info
+ * @param {Opening} opening
+ * @returns {Attribute | undefined}
+ */
+export const elementAttribute = (info, opening) => (info.model.newNames && has(opening, "as") ? attribute(opening, "as") : attribute(opening, "tag"));
+
+/**
+ * The name to suggest for that attribute: the new one when the library knows it.
+ * @param {FileInfo} info
+ */
+export const elementProp = (info) => (info.model.newNames ? "as" : "tag");
+
 /** @param {Opening} opening */
 export const hasSpread = (opening) => opening.attributes.some((a) => a.type === "JSXSpreadAttribute");
 

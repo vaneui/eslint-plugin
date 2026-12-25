@@ -1,16 +1,18 @@
-import { childElements, classTokens, componentOf, docs, forElements, has } from "./util.js";
+import { childElements, classTokens, componentOf, currentName, docs, forElements, has } from "./util.js";
 
-const STACK_PROPS = ["mobileStack", "tabletStack", "desktopStack"];
+const STACK_PROPS = ["mobileStack", "tabletStack", "laptopStack", "desktopStack"];
 const ALIGN_PROPS = ["itemsStretch", "itemsStart", "itemsEnd", "itemsBaseline"];
 // Children that should fill the width once the row stacks. Those that are full width by default
 // (Field, Input, Select, Table, Alert...) already do, and the model says which.
 const FILL = new Set(["Card", "Stack", "Col", "Section", "Grid2", "Grid3", "Grid4", "Grid5", "Grid6", "Field", "Input", "Textarea", "Select", "Table", "Alert"]);
-// The widths each *WFull prop covers: desktopWFull is full width below 1280px, so also below 1024 and 768.
+// The widths each *WFull prop covers: laptopWFull (desktopWFull, its old name) is full width below
+// 1280px, so also below 1024 and 768.
 /** @type {Record<string, string[]>} */
 const COVERS = {
-  mobileStack: ["mobileWFull", "tabletWFull", "desktopWFull"],
-  tabletStack: ["tabletWFull", "desktopWFull"],
-  desktopStack: ["desktopWFull"],
+  mobileStack: ["mobileWFull", "tabletWFull", "laptopWFull", "desktopWFull"],
+  tabletStack: ["tabletWFull", "laptopWFull", "desktopWFull"],
+  laptopStack: ["laptopWFull", "desktopWFull"],
+  desktopStack: ["desktopWFull", "laptopWFull"],
 };
 
 /** @type {import("eslint").Rule.RuleModule} */
@@ -25,7 +27,7 @@ export default {
     },
   },
   create(context) {
-    return forElements(context, ({ opening, element, name, info }) => {
+    return forElements(context, ({ opening, element, name, comp, info }) => {
       if (name !== "Row") return;
       const stack = STACK_PROPS.find((p) => has(opening, p));
       if (!stack || ALIGN_PROPS.some((p) => has(opening, p))) return;
@@ -42,7 +44,7 @@ export default {
       context.report({
         node: opening,
         messageId: "shrinks",
-        data: { stack, child: componentOf(info, shrink[0].openingElement) ?? "", wfull: covers[0] },
+        data: { stack, child: componentOf(info, shrink[0].openingElement) ?? "", wfull: currentName(comp, covers[0]) },
       });
     });
   },

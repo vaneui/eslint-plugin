@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { MULTI_VALUE_CATEGORIES } from "./model.js";
+import { MULTI_VALUE_CATEGORIES, currentName, currentProps } from "./model.js";
 import { componentOf } from "./jsx.js";
 
 /**
@@ -1428,7 +1428,8 @@ function plainAt(obj, theme) {
  */
 function providerDefaults(fp, comp, settings, element) {
   const declared = settings.themeDefaults && typeof settings.themeDefaults === "object" ? settings.themeDefaults : null;
-  const declaredNode = declared ? plainAt(declared, comp.theme) : null;
+  const declaredProps = declared ? plainAt(declared, comp.theme) : null;
+  const declaredNode = declaredProps && currentProps(comp, Object.entries(declaredProps));
 
   /** @type {Set<string>} */
   let defaults = new Set(comp.defaults);
@@ -1436,9 +1437,9 @@ function providerDefaults(fp, comp, settings, element) {
   const uncertain = new Set();
   let all = false;
 
-  /** @param {Record<string, unknown>} node */
+  /** @param {Map<string, unknown>} node */
   const applyPlain = (node) => {
-    for (const [prop, on] of Object.entries(node)) {
+    for (const [prop, on] of node) {
       if (typeof on !== "boolean" || !comp.categories.has(prop)) continue;
       setProp(prop, on);
     }
@@ -1474,7 +1475,7 @@ function providerDefaults(fp, comp, settings, element) {
       all = true;
       continue;
     }
-    for (const [prop, v] of node.entries) {
+    for (const [prop, v] of currentProps(comp, node.entries)) {
       if (!comp.categories.has(prop)) continue;
       if (v.kind === "bool") setProp(prop, v.value);
       else uncertain.add(/** @type {string} */ (comp.categories.get(prop)));
@@ -1491,7 +1492,7 @@ function providerDefaults(fp, comp, settings, element) {
   for (const { index, provider } of others) {
     if (!mayWrap(fp, index, provider)) continue;
     if (provider.unknown && !declared) all = true;
-    if (provider.replace && declaredNode) for (const prop of Object.keys(declaredNode)) if (comp.categories.has(prop)) uncertain.add(/** @type {string} */ (comp.categories.get(prop)));
+    if (provider.replace && declaredNode) for (const prop of declaredNode.keys()) if (comp.categories.has(prop)) uncertain.add(/** @type {string} */ (comp.categories.get(prop)));
     if (!provider.defaults) continue;
     const node = nodeAt(valueOf(index, provider.defaults, fp.reader, 0), comp.theme);
     if (!node) continue;
@@ -1499,11 +1500,11 @@ function providerDefaults(fp, comp, settings, element) {
       if (!declared) all = true;
       continue;
     }
-    for (const [prop, v] of node.entries) {
+    for (const [prop, v] of currentProps(comp, node.entries)) {
       const category = comp.categories.get(prop);
       if (!category) continue;
       // The app's declared defaults already say this.
-      if (declaredNode && v.kind === "bool" && declaredNode[prop] === v.value) continue;
+      if (declaredNode && v.kind === "bool" && declaredNode.get(prop) === v.value) continue;
       uncertain.add(category);
     }
     if (node.open && !declared) all = true;
@@ -1694,9 +1695,10 @@ export function defaultsFor(context, comp, info, element) {
   const d = providerDefaults(fp, comp, info.settings, element);
   const name = componentOf(info, element.openingElement);
   const passed = name && RECEIVERS.has(name) ? passedDown(context, fp, info, element, name) : new Map();
-  /** @param {string} prop */
-  const isDefault = (prop) => {
+  /** @param {string} written */
+  const isDefault = (written) => {
     if (d.all) return false;
+    const prop = currentName(comp, written);
     const got = passed.get(/** @type {string} */ (comp.categories.get(prop)));
     const own = d.defaults.has(prop) && !d.uncertain.has(/** @type {string} */ (comp.categories.get(prop)));
     // The parent's value replaces the component's own default (a ThemeProvider's too). A parent

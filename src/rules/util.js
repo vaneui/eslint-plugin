@@ -1,6 +1,7 @@
 import { defaultsFor, mayBeInside } from "../providers.js";
 
 export * from "../jsx.js";
+export { currentName } from "../model.js";
 
 /**
  * Link to a rule's section of the README.

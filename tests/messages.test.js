@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 import { Linter } from "eslint";
 import tsParser from "@typescript-eslint/parser";
 import plugin from "../src/index.js";
-import { filename } from "./helpers.js";
+import { filename, renamedFilename } from "./helpers.js";
 
 /** @type {[rule: string, messageId: string, code: string, message: string][]} */
 const CATALOG = [
@@ -154,18 +154,57 @@ const CATALOG = [
   ],
 ];
 
+/**
+ * The messages that name a prop @vaneui/ui renamed, for a file whose library has the new name.
+ * @type {typeof CATALOG}
+ */
+const RENAMED = [
+  [
+    "no-clickable-card",
+    "clickable",
+    "<Card onClick={open}>x</Card>",
+    'This <Card> has onClick but is neither a link nor a button, so keyboard and screen reader users cannot use it. Use href to open a page, as="button" for an action, or put a <Button> inside.',
+  ],
+  [
+    "no-nested-interactive",
+    "nested",
+    '<Link href="/docs"><Button>Docs</Button></Link>',
+    'This <Button> is inside <Link>: a link or button inside another one cannot be clicked or focused reliably, and screen readers announce it badly. Keep one element, e.g. <Button href="/docs" as={Link}> instead of a Button inside a Link.',
+  ],
+  [
+    "prefer-layout-component",
+    "flex",
+    '<nav className="flex flex-col gap-2" />',
+    'This <nav> builds a flex layout with classes ("flex flex-col gap-2"). Use <Col as="nav"> (or <Stack as="nav">, which adds padding) instead and set the gap and alignment with props.',
+  ],
+  [
+    "prefer-layout-component",
+    "grid",
+    '<ul className="grid grid-cols-3" />',
+    'This <ul> builds a grid with classes ("grid grid-cols-3"). Use <Grid3 as="ul"> instead: it sets the columns and turns into one column on phones.',
+  ],
+  [
+    "field-has-control",
+    "noControl",
+    '<Field label="Email" />',
+    'This <Field> has no input, so only its label shows. Give it a type (type="email"), a control prop (textarea, select, checkbox, switch, radioGroup) or put the control inside: <Field label="Email"><Input /></Field>.',
+  ],
+  ["prefer-prop", "useProp", '<Card className="max-desktop:hidden">x</Card>', 'Replace the "max-desktop:hidden" class with the laptopHide prop: <Card laptopHide>.'],
+];
+
 const IMPORTS = "Button, Card, Col, Container, Field, IconButton, Input, Link, Progress, Row, SegmentedControl, SegmentedControlItem, Spinner, Stack, Text";
 
 /**
  * @param {string} rule
  * @param {string} code
+ * @param {string} [file]
  */
-function lint(rule, code) {
+function lint(rule, code, file = filename) {
   const linter = new Linter({ configType: "flat" });
   return linter.verify(
     `import { ${IMPORTS} } from "@vaneui/ui";\n${code}`,
     [{ files: ["**/*.tsx"], languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { "@vaneui": plugin }, rules: { [`@vaneui/${rule}`]: "error" } }],
-    filename,
+    file,
   );
 }
 
@@ -175,6 +214,15 @@ describe("messages", () => {
       const out = lint(rule, code);
       assert.deepEqual(
         out.map((m) => [m.messageId, m.message]),
+        [[messageId, message]],
+      );
+    });
+  }
+
+  for (const [rule, messageId, code, message] of RENAMED) {
+    it(`${rule} ${messageId}, with the new prop names`, () => {
+      assert.deepEqual(
+        lint(rule, code, renamedFilename).map((m) => [m.messageId, m.message]),
         [[messageId, message]],
       );
     });
@@ -192,7 +240,7 @@ describe("messages", () => {
   });
 
   it("writes every message as full sentences that name the component and the fix", () => {
-    for (const [rule, id, , message] of CATALOG) {
+    for (const [rule, id, , message] of [...CATALOG, ...RENAMED]) {
       const where = `${rule}/${id}`;
       assert.ok(message.endsWith("."), `${where}: ends with a full stop`);
       assert.ok(!message.includes("{{"), `${where}: every placeholder is filled`);

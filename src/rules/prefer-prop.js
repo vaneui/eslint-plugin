@@ -1,4 +1,4 @@
-import { attrName, attributes, classTokens, defaultsOf, docs, forElements, has, hasSpread, isTrue, parseClass, removeAttribute } from "./util.js";
+import { attrName, attributes, classTokens, currentName, defaultsOf, docs, forElements, has, hasSpread, isTrue, parseClass, removeAttribute } from "./util.js";
 
 // Props a field with a wrapper (a Select, an Input with a section) puts on the wrapper, like its
 // className. Every other prop goes to the field inside, so a class there is not the same as the
@@ -7,9 +7,9 @@ import { attrName, attributes, classTokens, defaultsOf, docs, forElements, has, 
 // without them has no class to report.
 const WRAPPER_PROPS = new Set([
   "wFull", "wFit", "wAuto", "wScreen",
-  "mobileWFull", "tabletWFull", "desktopWFull",
-  "mobileHide", "tabletHide", "desktopHide",
-  "mobileShow", "tabletShow", "desktopShow",
+  "mobileWFull", "tabletWFull", "laptopWFull", "desktopWFull",
+  "mobileHide", "tabletHide", "laptopHide", "desktopHide",
+  "mobileShow", "tabletShow", "laptopShow", "desktopShow",
   "noShrink",
   "alignSelfAuto", "alignSelfStart", "alignSelfEnd", "alignSelfCenter", "alignSelfStretch", "alignSelfBaseline",
 ]);
@@ -31,13 +31,16 @@ export function onFieldWrapper(prop, version) {
   return major > 1 || (major === 1 && minor >= 11);
 }
 
+// What puts something inside an Input, under the new and the old names.
+const SECTION_PROPS = ["prefix", "suffix", "startSection", "endSection"];
+
 /**
  * Whether the component renders its className on a wrapper around the field.
  * @param {string} name
  * @param {import("estree-jsx").JSXOpeningElement} opening
  */
 const wrapped = (name, opening) =>
-  name === "Select" || (name === "Input" && (has(opening, "startSection") || has(opening, "endSection") || hasSpread(opening)));
+  name === "Select" || (name === "Input" && (SECTION_PROPS.some((p) => has(opening, p)) || hasSpread(opening)));
 
 /** @type {import("eslint").Rule.RuleModule} */
 export default {
@@ -58,8 +61,10 @@ export default {
       const { attr, tokens, static: isStatic } = classTokens(opening);
       if (!attr || !tokens.length) return;
       const props = attributes(opening);
-      const set = new Set(props.filter(isTrue).map(attrName));
-      const present = new Set(props.map(attrName));
+      // A renamed prop is one prop, whichever name it is written with.
+      const written = new Map(props.map((a) => [currentName(comp, attrName(a)), attrName(a)]));
+      const present = new Set(written.keys());
+      const set = new Set(props.filter(isTrue).map((a) => currentName(comp, attrName(a))));
       const isDefault = defaultsOf(context, comp, info, element);
 
       const onWrapper = wrapped(name, opening);
@@ -116,7 +121,7 @@ export default {
         return text ? fixer.replaceText(attr, text) : removeAttribute(context, attr)(fixer);
       };
       for (const f of found) {
-        context.report({ node: attr, messageId: f.messageId, data: { cls: f.cls, prop: f.prop, name }, fix: f.fixable && safe ? fix : null });
+        context.report({ node: attr, messageId: f.messageId, data: { cls: f.cls, prop: written.get(f.prop) ?? f.prop, name }, fix: f.fixable && safe ? fix : null });
       }
     });
   },

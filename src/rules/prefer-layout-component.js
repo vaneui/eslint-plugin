@@ -1,4 +1,4 @@
-import { classTokens, docs, forElements } from "./util.js";
+import { classTokens, docs, elementProp, forElements } from "./util.js";
 
 const LAYOUT_TAGS = new Set(["div", "section", "main", "header", "footer", "nav", "aside", "article", "ul", "ol", "form"]);
 // Equal columns that Grid2 to Grid6 express. A grid with a custom template, rows, or no columns at
@@ -21,7 +21,7 @@ export default {
     return forElements(
       context,
       () => {},
-      ({ opening, tag }) => {
+      ({ opening, tag, info }) => {
         if (!LAYOUT_TAGS.has(tag)) return;
         const { tokens } = classTokens(opening);
         const flex = tokens.includes("flex");
@@ -30,7 +30,7 @@ export default {
         if (!flex && !grid) return;
         const classes = tokens.slice(0, 4).join(" ") + (tokens.length > 4 ? " ..." : "");
         const column = tokens.includes("flex-col");
-        const tagProp = tag === "div" ? "" : ` tag="${tag}"`;
+        const tagProp = tag === "div" ? "" : ` ${elementProp(info)}="${tag}"`;
         const use = column ? `<Col${tagProp}> (or <Stack${tagProp}>, which adds padding)` : `<Row${tagProp}>`;
         context.report({
           node: opening,
