@@ -15,9 +15,7 @@ const certainly = (opening, name) => {
 };
 
 /**
- * Whether an element draws a box of its own (or may): `filled`, a border prop, an appearance on
- * a component whose appearance paints its background (`<Container warning>` is tinted), or a
- * border, background or shadow class. Padding inside a box is not a second indent.
+ * Padding inside a box of its own (`filled`, a border, a tint) is not a second indent.
  * @param {import("./util.js").Opening} opening
  * @param {import("../model.js").ComponentModel | undefined} comp
  */

@@ -1,5 +1,4 @@
-// JSX helpers shared by the rules. Plain ESTree, so the rules run on any parser ESLint or
-// Oxlint uses for JSX and TSX, with no type information.
+// Plain ESTree with no type information, so the rules run on any parser ESLint or Oxlint uses.
 
 import { modelFor } from "./model.js";
 
@@ -15,10 +14,8 @@ import { modelFor } from "./model.js";
 
 /**
  * @typedef {object} Settings
- * @property {string[]} [importSources] Modules whose exports are VaneUI components. The library
- *   and its per-component entries are always included; add a package that re-exports them.
- * @property {Record<string, unknown>} [themeDefaults] The app's ThemeProvider `themeDefaults`, so
- *   a prop that turns a theme default back on is not reported as a repeated default.
+ * @property {string[]} [importSources] Extra packages whose exports are VaneUI components. The library itself is always included.
+ * @property {Record<string, unknown>} [themeDefaults] The app's ThemeProvider `themeDefaults`, so restoring a default is not reported.
  */
 
 /**
@@ -41,8 +38,7 @@ export function settingsOf(context) {
 }
 
 /**
- * VaneUI imports of the file and the model for it, or null when the file imports nothing
- * from VaneUI. `import { Button as B }` maps `B` to Button; `import * as V` maps `V.Button`.
+ * VaneUI imports of the file and the model for it, or null when it imports nothing from VaneUI.
  * @param {Context} context
  * @returns {FileInfo | null}
  */
@@ -147,8 +143,7 @@ export function has(opening, name) {
 }
 
 /**
- * True for a bare boolean prop (`<Button filled>`) or `={true}`: the props the rules can
- * reason about. A prop with any other value (`filled={isOn}`) can be either.
+ * True for `<Button filled>` or `={true}`. A prop with any other value can be either.
  * @param {Attribute} a
  */
 export function isTrue(a) {
@@ -174,8 +169,7 @@ export function stringValue(a) {
 }
 
 /**
- * The attribute that says which element a component renders: `as`, or `tag`, its old name. `as`
- * wins, and only a library that knows it reads it.
+ * `as`, or `tag`, its old name. `as` wins when the library knows it.
  * @param {FileInfo} info
  * @param {Opening} opening
  * @returns {Attribute | undefined}
@@ -192,9 +186,7 @@ export const elementProp = (info) => (info.model.newNames ? "as" : "tag");
 export const hasSpread = (opening) => opening.attributes.some((a) => a.type === "JSXSpreadAttribute");
 
 /**
- * The class tokens of `className`, and whether its value is one static string (only then
- * can a fix rewrite it). Strings inside `cn(...)`, `clsx(...)`, ternaries and template
- * literals are read too, but are not fixable.
+ * A fix can rewrite only one static string; strings inside `cn(...)` or a ternary are read, not fixed.
  * @param {Opening} opening
  * @returns {{ attr: Attribute | undefined, tokens: string[], static: boolean }}
  */
@@ -226,9 +218,7 @@ export function classTokens(opening) {
 const split = (s) => s.split(/\s+/).filter(Boolean);
 
 /**
- * A class split into its variants (`md`, `group-hover`) and the utility, with the important
- * mark (`!p-4`, `md:p-4!`) taken off. Variants with brackets (`[&_svg]:`, `data-[x]:`) are left
- * in the utility, so the class matches nothing.
+ * Splits a class into variants, utility and important mark. Variants with brackets stay in the utility.
  * @param {string} cls
  * @returns {{ variants: string[], plain: string, important: boolean }}
  */
@@ -240,15 +230,13 @@ export function parseClass(cls) {
 }
 
 /**
- * Whether a variant applies the class because of another element's state: a parent or sibling
- * (`group-hover`, `peer-checked`, `in-focus`). No prop can say that.
+ * True for `group-hover`, `peer-checked` and `in-focus`: no prop follows another element's state.
  * @param {string[]} variants
  */
 export const otherElement = (variants) => variants.some((v) => /^(?:group|peer|in)-/.test(v));
 
 /**
- * JSX elements that enclose a node, innermost first, through expression containers,
- * `.map()` callbacks and conditionals inside the JSX tree.
+ * Innermost first, through expression containers, `.map()` callbacks and conditionals.
  * @param {any} node
  * @returns {Element[]}
  */
@@ -264,8 +252,7 @@ export function enclosingElements(node) {
 }
 
 /**
- * Child elements of an element, through fragments, expression containers, `.map()` and
- * conditionals, but not into the children's own children.
+ * Looks through fragments, `.map()` and conditionals, but not into the children's own children.
  * @param {Element} el
  * @returns {Element[]}
  */
@@ -297,9 +284,7 @@ export const hasTextChild = (el) =>
   el.children.some((c) => (c.type === "JSXText" && c.value.trim() !== "") || (c.type === "JSXExpressionContainer" && c.expression.type !== "JSXEmptyExpression"));
 
 /**
- * Creates a rule body that runs `check` on every element that renders a VaneUI component
- * the model knows, and `other` (if given) on every other element of a file that imports
- * VaneUI.
+ * Runs `check` on every known VaneUI component, and `other` on every other element of the file.
  * @param {Context} context
  * @param {(el: { opening: Opening, element: Element, name: string, comp: ComponentModel, info: FileInfo }) => void} check
  * @param {(el: { opening: Opening, element: Element, tag: string, info: FileInfo }) => void} [other]

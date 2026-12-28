@@ -9,8 +9,7 @@ on:
 permissions:
   contents: read
 
-# One stable publish at a time. A run in progress is never cancelled: stopping between
-# `npm publish` and the tag step would leave a version on npm with no tag.
+# Never cancelled: stopping between `npm publish` and the tag step would leave a version with no tag.
 concurrency:
   group: publish-stable
   cancel-in-progress: false
@@ -56,8 +55,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           PACKAGE_NAME=$(node -p "require('./package.json').name")
-          # Ask for this exact version: comparing with `latest` misses a version that was
-          # published and then superseded.
+          # `latest` would miss a version that was published and then superseded.
           PUBLISHED_VERSION=$(npm view "$PACKAGE_NAME@$VERSION" version 2>/dev/null || true)
           echo "Local version: $VERSION"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
@@ -75,8 +73,6 @@ jobs:
         if: steps.check_version.outputs.should_publish == 'true'
         run: npm pack --dry-run
 
-      # The exports map targets must exist. publint is a pinned devDependency: this job
-      # holds the npm publish token.
       - name: Validate Package
         if: steps.check_version.outputs.should_publish == 'true'
         run: npm run check:package
@@ -85,10 +81,7 @@ jobs:
         if: steps.check_version.outputs.should_publish == 'true'
         run: npm publish --access public
 
-      # Tag the published commit and create a GitHub release so every npm version maps
-      # to a commit. Both steps key on what is missing, not on whether this run
-      # published: if a publish succeeded and the tag step failed, the re-run finds the
-      # version on npm, skips the publish and still creates the tag and the release.
+      # Both steps check what is missing, so a re-run after a failed tag step still creates the tag and the release.
       - name: Check Git Tag and GitHub Release
         id: check_release
         env:
@@ -111,9 +104,7 @@ jobs:
         run: |
           VERSION=${{ steps.check_version.outputs.version }}
           PACKAGE_NAME=${{ steps.check_version.outputs.package }}
-          # Tag the commit npm recorded for this version. That is this commit, unless a
-          # later push to prod left the version unchanged; right after a publish the
-          # registry may not answer yet, and then this commit is the published one.
+          # The commit npm recorded; right after a publish the registry may not know it yet, and then it is this one.
           TARGET=$(npm view "$PACKAGE_NAME@$VERSION" gitHead 2>/dev/null || true)
           TARGET="${TARGET:-$GITHUB_SHA}"
           if [ "$TARGET" != "$GITHUB_SHA" ]; then

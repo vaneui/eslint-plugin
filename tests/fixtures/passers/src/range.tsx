@@ -1,5 +1,4 @@
-// A Field whose children are plain elements wraps nothing of another file, so its size reaches
-// no field outside it.
+// A Field around plain elements reaches no field of another file.
 import { Field } from "@vaneui/ui";
 
 export function Range() {

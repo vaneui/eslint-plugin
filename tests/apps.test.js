@@ -1,6 +1,3 @@
-// Whole files through ESLint with the strict config: idiomatic code gets no report, and a file
-// of known mistakes gets exactly the reports its "expect:" comments name.
-
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";

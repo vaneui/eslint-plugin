@@ -16,8 +16,7 @@ run("no-nested-interactive", "Button, Card, Link, IconButton, NavLink, Text, Row
     "<FooterLink><Button>x</Button></FooterLink>",
     // A label around its control is the normal pattern.
     "<Label row><Checkbox /> Remember me</Label>",
-    // A Button rendered as another element is a label that looks like a button, the usual way
-    // to show a call to action inside a link card.
+    // A Button rendered as a span is the usual call to action inside a link card.
     '<Stack href="/pricing"><Text>Pro plan</Text><Button as="span" filled>Choose</Button></Stack>',
     '<Card href="/x"><Button as="div">Open</Button></Card>',
     // An outer Button rendered as a plain element is not a host.

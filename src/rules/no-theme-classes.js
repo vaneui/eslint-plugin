@@ -8,19 +8,14 @@ const COLOR = new RegExp(
 );
 // A border color, which only matters where the component draws a border.
 const BORDER_COLOR = /^(?:[a-z0-9-]+:)*border(?:-[tblrxyse])?-/;
-// The library's own color of an appearance written by hand (bg-(--color-bg-tertiary)): the class
-// keeps one color, while the appearance prop sets the matching text, border, hover and dark
-// colors. Only a background or text class in a variable of its own kind, without opacity: a
-// border in such a color, or a tint, has no prop that gives exactly that.
+// The library's own color of an appearance written by hand. Borders and tints have no matching prop.
 const THEME_COLOR = /^(bg|text)-(?:\((?:color:)?--color-(bg|text)-(filled-)?([a-z]+)\)|\[(?:color:)?var\(--color-(bg|text)-(filled-)?([a-z]+)\)\])$/;
 // Font sizes: the size prop sets them, with padding, gap and radius to match.
 const FONT_SIZE = /^text-(?:xs|sm|base|lg|xl|[2-9]xl)$|^text-\[\d/;
-// Gap and padding values. A zero is the noGap or noPadding prop where the component has a gap or
-// padding of its own, and changes nothing elsewhere.
+// A zero is left out: noGap and noPadding cover it.
 const GAP = /^gap-(?:[1-9]|0\.|\[|px$)/;
 const PADDING = /^p-(?:[1-9]|0\.|\[|px$)/;
-// Corners on every side: the shape props set them from the size (rounded-full and rounded-none
-// are the pill and sharp props, which prefer-prop suggests).
+// rounded-full and rounded-none are left to prefer-prop, which suggests pill and sharp.
 const RADIUS = /^rounded(?:-(?:xs|sm|md|lg|xl|[2-4]xl|\[[^\]]+\]|\([^)]+\)))?$/;
 // A border on a side, in the current color: the border props draw it in the theme's color.
 /** @type {Record<string, string>} */
@@ -68,8 +63,6 @@ export default {
     return forElements(context, ({ opening, name, comp }) => {
       const { attr, tokens } = classTokens(opening);
       if (!attr) return;
-      // A component without appearance props (Overlay, Skeleton) takes its color from a class,
-      // and the size of a layout box sets its gap and padding, not its text.
       const categories = [...comp.categories.values()];
       const hasAppearance = categories.includes("appearance");
       const hasShape = categories.includes("shape");
@@ -105,8 +98,6 @@ export default {
           const kind = theme[2] ?? theme[5];
           const filled = theme[3] ?? theme[6];
           const appearance = /** @type {string} */ (theme[4] ?? theme[7]);
-          // Only a color of an appearance the component takes, in a class of its own kind. On a
-          // component whose appearance paints a background too, a text color alone is not it.
           if (kind !== theme[1] || comp.categories.get(appearance) !== "appearance") continue;
           if (kind === "text" && comp.surface) continue;
           if (filled && !comp.categories.has("filled")) continue;
@@ -122,8 +113,6 @@ export default {
           seen.add(messageId);
           continue;
         }
-        // A border color matters only where the component draws a border, and one drawn by a
-        // class is reported above.
         const color = COLOR.test(cls) && hasAppearance && !(BORDER_COLOR.test(cls) && (!hasBorder || borderClass));
         const messageId = color
           ? "color"

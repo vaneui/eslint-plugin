@@ -1,12 +1,4 @@
-// ThemeProvider defaults. A prop repeats a default only when no ThemeProvider could have changed
-// that default for the element. Providers around the element in its own file are applied
-// exactly. Every other provider that may wrap the element makes the settings it changes
-// uncertain, because which provider wraps a component is decided at runtime. A provider that
-// renders `children` (or anything else passed in) may wrap any component; one that wraps only
-// elements written in its file reaches the files that file imports. Tests and stories are left
-// out. A provider the rules cannot read (`themeOverride`, `theme`, `themeDefaults` built at
-// runtime) makes every default uncertain, unless `settings.vaneui.themeDefaults` declares the
-// app's defaults; a `themeOverride` that returns the theme unchanged is ignored.
+// Finds what each ThemeProvider may change. When a provider cannot be read, no prop counts as a default.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -15,15 +7,12 @@ import { MULTI_VALUE_CATEGORIES, currentName, currentProps } from "./model.js";
 import { componentOf } from "./jsx.js";
 
 /**
- * A `themeDefaults` value as far as the rules can read it: booleans, objects of them, and
- * `unknown` for anything else. An object with a spread or a computed key the rules cannot
- * read is `open`: it may hold any other key.
+ * A `themeDefaults` value as far as the rules can read it. An `open` object may hold any other key.
  * @typedef {{ kind: "bool", value: boolean } | { kind: "object", entries: Map<string, Value>, open: boolean } | { kind: "unknown" }} Value
  */
 
 /**
- * How the rules read one kind of syntax tree: ESTree (the linted file, or another file parsed
- * by ESLint's parser) or the TypeScript compiler's own tree.
+ * One interface over the two syntax trees: ESTree and the TypeScript compiler's own.
  * @typedef {object} Adapter
  * @property {(n: any) => any} unwrap Strips parentheses, `as`, `satisfies` and `!`.
  * @property {(n: any) => "object" | "true" | "false" | "ident" | "member" | "other"} kind
@@ -37,18 +26,12 @@ import { componentOf } from "./jsx.js";
  * @property {any} element The JSX element (only for the linted file, to find its ancestors).
  * @property {any} [defaults] The `themeDefaults` expression.
  * @property {boolean} replace `mergeStrategy="replace"`.
- * @property {boolean} unknown It may change any default: `themeOverride`, `theme`, a spread, a
- *   `mergeStrategy` or `themeDefaults` the rules cannot read.
- * @property {boolean} scoped It wraps only elements written in its own file (and the components
- *   they render): nothing it renders comes from the props of the component around it, such as
- *   `children`. A scoped provider reaches only the files its file imports.
- * @property {boolean} [local] It renders a component or calls a function declared in its own
- *   file, so it may wrap elements written elsewhere in that file. Set for the linted file only.
+ * @property {boolean} unknown It may change any default: `themeOverride`, `theme`, a spread, or a value the rules cannot read.
+ * @property {boolean} scoped It wraps only elements written in its own file, so it reaches only the files that file imports.
+ * @property {boolean} [local] It renders a component or calls a function of its own file. Set for the linted file only.
  */
 
 /**
- * A VaneUI component that hands its size (or more) to the components inside it, such as a Field
- * or a Label around an Input.
  * @typedef {object} Passer
  * @property {string} name The component, as `PASSED_DOWN` names it.
  * @property {any} element The JSX element (only for the linted file).
@@ -80,13 +63,7 @@ const MAYBE_PROVIDER = /themeDefaults|themeOverride|ThemeProvider/;
 const MAYBE_PASSER = /\b(?:Field|Label|RadioGroup|AvatarGroup|SegmentedControl|Accordion)\b/;
 
 /**
- * What a component hands to the VaneUI components inside it through React context: a Field or a
- * Label its size to the form controls, a RadioGroup to its Radios, an AvatarGroup to its Avatars,
- * a SegmentedControl its size, appearance, variant and shape to its segments, an Accordion its
- * size to its items. The child's own prop wins, so a prop there that matches what it would get is
- * the repeat, and one that matches its own default may not be. `mode` says what the parent
- * passes: `resolved` its value whether set on it or its default, `changed` what is set on it or
- * what a ThemeProvider changed, `explicit` only what is set on it.
+ * Parents that pass props by context. `changed`: set or changed by a provider; `explicit`: only set.
  * @type {Record<string, { to: string[], categories: string[], mode: "resolved" | "changed" | "explicit" }>}
  */
 export const PASSED_DOWN = {
@@ -106,8 +83,7 @@ const RESCAN_MS = 2000;
 // Tests and stories render components on their own: their providers never wrap the app.
 const TEST_FILE = /\.(?:test|spec|stories|story)\.[cm]?[jt]sx?$/;
 const TEST_DIRS = new Set(["__tests__", "__mocks__"]);
-// Module specifiers in `import ... from "x"`, `export ... from "x"`, `import "x"`, `import("x")`
-// and `require("x")`. A match in a comment only makes the rules more careful.
+// A match in a comment only makes the rules more careful.
 const SPECIFIER = /(?:\bfrom|\bimport|\brequire\s*\(|\bimport\s*\()\s*["']([^"'\n]+)["']/g;
 
 /**
@@ -116,7 +92,6 @@ const SPECIFIER = /(?:\bfrom|\bimport|\brequire\s*\(|\bimport\s*\()\s*["']([^"'\
  */
 const isVaneSource = (s, sources) => typeof s === "string" && (/^@vaneui\/ui(\/[\w-]+)?$/.test(s) || sources.has(s));
 
-// ---------------------------------------------------------------------------------------------
 // ESTree
 
 /** @type {Adapter} */
@@ -311,8 +286,7 @@ export function indexEstree(ast, file, sources) {
 }
 
 /**
- * Whether an element renders a component, or calls a function, declared in its own file: then it
- * may wrap elements written elsewhere in that file.
+ * Such an element may wrap elements written elsewhere in that file.
  * @param {any} element
  * @param {Map<string, unknown>} imports
  * @param {Map<string, number>} bound
@@ -343,8 +317,7 @@ function estreeRendersLocal(element, imports, bound) {
 }
 
 /**
- * `(theme) => theme`, or a function whose body only returns its first parameter: a
- * `themeOverride` that changes nothing.
+ * `(theme) => theme`: a `themeOverride` that changes nothing.
  * @param {any} n
  */
 function estreeIdentity(n) {
@@ -387,8 +360,7 @@ const GLOBALS = new Set(["undefined", "NaN", "Infinity", "Math", "JSON", "String
  */
 
 /**
- * Names bound by the functions around the provider (parameters and locals, outside the
- * provider) and names the file never declares.
+ * Parameters and locals of the functions around the provider, and names the file never declares.
  * @param {Set<string>} outer
  * @param {Map<string, number>} bound Every name the file declares.
  * @returns {Names}
@@ -409,8 +381,7 @@ function widen(names) {
 }
 
 /**
- * Whether a provider renders something it did not write itself: `children`, another prop, or a
- * value built from them in the component around it. Such a provider can wrap any component.
+ * True when it renders `children` or another prop, so it can wrap any component.
  * @param {any} element The provider's JSXElement.
  * @param {Map<string, number>} bound
  */
@@ -540,8 +511,7 @@ function estreePassesThrough(element, bound) {
   return children(element, passedIn(outer, bound));
 }
 
-// ---------------------------------------------------------------------------------------------
-// TypeScript compiler tree, for other files when ESLint's parser is not at hand (Oxlint)
+// TypeScript tree, for when ESLint's parser is not at hand (Oxlint)
 
 /**
  * @param {any} ts
@@ -900,7 +870,6 @@ function tsPassesThrough(ts, A, element, bound) {
   return children(element, passedIn(outer, bound));
 }
 
-// ---------------------------------------------------------------------------------------------
 // Parsing other files
 
 /**
@@ -932,8 +901,7 @@ function loadTs(from) {
 }
 
 /**
- * Parses a file into an index, with ESLint's parser for the linted file, else the TypeScript
- * compiler. Null when neither can read it.
+ * Uses ESLint's parser for the linted file, else the TypeScript compiler. Null when neither can read it.
  * @param {string} file
  * @param {string} text
  * @param {Env} env
@@ -978,8 +946,7 @@ function setParents(ast) {
 const fileCache = new Map();
 
 /**
- * The index of a file on disk, cached until it changes. `maybe` says whether its text mentions
- * ThemeProvider settings at all, `maybePasser` whether it mentions a component of PASSED_DOWN.
+ * Cached until the file changes. `maybe` is false when its text mentions no ThemeProvider setting.
  * @param {string} file
  * @param {Env} env
  * @param {boolean} onlyIfMaybe Skip parsing a file that mentions neither.
@@ -1006,7 +973,6 @@ function indexOf(file, env, onlyIfMaybe) {
   return entry;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Module resolution for imported values
 
 /** @type {Map<string, { base: string, paths: [string, string[]][] } | null>} */
@@ -1071,7 +1037,6 @@ function resolveModule(from, source, root) {
   return null;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Reading values
 
 /**
@@ -1184,7 +1149,6 @@ function exportValue(index, name, reader, depth) {
   return UNKNOWN;
 }
 
-// ---------------------------------------------------------------------------------------------
 // The project
 
 /** @type {Map<string, string>} */
@@ -1210,8 +1174,7 @@ export function projectRoot(file) {
 }
 
 /**
- * Code files of the project: everything under its root except dependencies, build output,
- * hidden folders and folders that are packages of their own.
+ * Leaves out dependencies, build output, hidden folders and folders that are packages of their own.
  * @param {string} root
  * @returns {{ files: string[], complete: boolean }}
  */
@@ -1283,10 +1246,8 @@ function importsOf(file, root) {
  * @typedef {object} Project
  * @property {{ index: FileIndex, provider: Provider }[]} providers Providers in files on disk.
  * @property {{ index: FileIndex, passer: Passer }[]} passers Parents in PASSED_DOWN in files on disk.
- * @property {boolean} unreadable A file mentions provider settings that could not be parsed,
- *   or the project was too large to read.
- * @property {boolean} passersUnreadable A file that mentions a component of PASSED_DOWN could not
- *   be parsed, or the project was too large to read.
+ * @property {boolean} unreadable A file with provider settings could not be parsed, or the project was too large.
+ * @property {boolean} passersUnreadable Same as `unreadable`, for files with a component of PASSED_DOWN.
  * @property {string} root
  * @property {Map<string, Set<string>>} reach File -> the files it imports, directly or not.
  */
@@ -1321,8 +1282,7 @@ function projectOf(root, env) {
 }
 
 /**
- * Whether `file` renders components from `target`: `target` is among the files it imports,
- * directly or through others.
+ * True when `target` is among the files `file` imports, directly or through others.
  * @param {Project} project
  * @param {string} file
  * @param {string} target
@@ -1344,7 +1304,6 @@ function reaches(project, file, target) {
   return seen.has(target);
 }
 
-// ---------------------------------------------------------------------------------------------
 // Defaults of one element
 
 /**
@@ -1417,9 +1376,7 @@ function plainAt(obj, theme) {
 }
 
 /**
- * What the ThemeProviders the rules can see do to a component's defaults at one element:
- * `defaults` holds the props that are on, `uncertain` the categories a provider may change and
- * `all` says that any default may have changed.
+ * `uncertain` holds the categories a provider may change; `all` means any default may have changed.
  * @param {FileProviders} fp
  * @param {import("./model.js").ComponentModel} comp
  * @param {{ themeDefaults?: unknown }} settings
@@ -1513,10 +1470,7 @@ function providerDefaults(fp, comp, settings, element) {
 }
 
 /**
- * Whether a provider or a parent of PASSED_DOWN that is not around the element may still wrap it
- * at runtime. One that wraps only elements written in its own file reaches the files that file
- * imports, and the rest of its own file when it renders a component or calls a function declared
- * there; any other may wrap anything.
+ * A wrapper elsewhere may wrap the element at runtime, unless it is scoped to files that do not reach it.
  * @param {FileProviders} fp
  * @param {FileIndex} index Its file.
  * @param {{ scoped: boolean, local?: boolean }} wrapper
@@ -1541,8 +1495,7 @@ function certainIn(d, comp, category) {
 }
 
 /**
- * The value an element sets for a category: the prop that is on, `null` when the rules cannot
- * tell (a spread, a value that is not a literal), `undefined` when it sets none.
+ * `null` when the rules cannot tell (a spread, a computed value), `undefined` when it sets none.
  * @param {any} opening
  * @param {import("./model.js").ComponentModel} comp
  * @param {string} category
@@ -1562,9 +1515,7 @@ function explicitIn(opening, comp, category) {
 }
 
 /**
- * What the element takes from a parent of PASSED_DOWN, by category: the prop it gets, `null`
- * when the rules cannot tell. Parents around it in its file decide; parents elsewhere that may
- * wrap it make what they pass uncertain.
+ * `null` when the rules cannot tell. Parents in the same file decide; others only add doubt.
  * @param {import("eslint").Rule.RuleContext} context
  * @param {FileProviders} fp
  * @param {import("./jsx.js").FileInfo} info
@@ -1588,8 +1539,7 @@ function passedDown(context, fp, info, element, name) {
     return d;
   };
   /**
-   * Categories that parents outside the element's ancestors may hand to a component, each with
-   * the prop they all hand down, or null when that is unknown or differs between them.
+   * The prop that every outside parent hands down per category, or null when they differ.
    * @param {string} receiver
    */
   const outside = (receiver) => {
@@ -1614,8 +1564,6 @@ function passedDown(context, fp, info, element, name) {
         if (passer.spread) add(k, null);
         else if (set.length) add(k, set.length === 1 && passer.on.includes(set[0]) ? set[0] : null);
         else if (spec.mode !== "explicit") {
-          // Without a prop it passes its own default ("resolved"), or only a default that a
-          // ThemeProvider changed ("changed").
           const own = certainIn(defaultsAt(passer.name, pc), pc, k);
           const lib = [...pc.defaults].find((p) => pc.categories.get(p) === k);
           if (own === null) add(k, null);
@@ -1654,8 +1602,6 @@ function passedDown(context, fp, info, element, name) {
             if (own === null) mine = null;
             else if (own !== [...pc.defaults].find((p) => pc.categories.get(p) === k)) mine = own;
           }
-          // A parent elsewhere may wrap this one and hand it a value to pass on instead: known
-          // only when that is the same.
           const around = outside(parent);
           value = around.has(k) ? (mine !== undefined && around.get(k) === mine ? mine : null) : mine;
         }
@@ -1667,8 +1613,7 @@ function passedDown(context, fp, info, element, name) {
   /** @type {Map<string, { value: string | null, from: string, orOwn?: boolean }>} */
   const out = new Map();
   for (const [k, s] of state) if (PASSED_DOWN[s.from].to.includes(name)) out.set(k, s);
-  // A parent elsewhere may wrap the element or not: the element gets what it hands down, or its
-  // own default.
+  // The parent may or may not wrap the element, so it gets this value or its own default.
   for (const [k, value] of outside(name)) if (!out.has(k)) out.set(k, { value, from: "", orOwn: true });
   return out;
 }
@@ -1680,10 +1625,7 @@ function isAncestor(maybe, node) {
 }
 
 /**
- * Which props of a component are defaults for one element, given every ThemeProvider the
- * rules can see and what a parent such as a Field hands to it. `isDefault(prop)` is true only
- * when the prop is a default for certain; `isDefault.from(prop)` names the parent it comes from,
- * when it comes from one.
+ * `isDefault(prop)` is true only when certain; `isDefault.from(prop)` names the parent it comes from.
  * @param {import("eslint").Rule.RuleContext} context
  * @param {import("./model.js").ComponentModel} comp
  * @param {import("./jsx.js").FileInfo} info
@@ -1701,8 +1643,7 @@ export function defaultsFor(context, comp, info, element) {
     const prop = currentName(comp, written);
     const got = passed.get(/** @type {string} */ (comp.categories.get(prop)));
     const own = d.defaults.has(prop) && !d.uncertain.has(/** @type {string} */ (comp.categories.get(prop)));
-    // The parent's value replaces the component's own default (a ThemeProvider's too). A parent
-    // elsewhere may wrap the element or not, so the prop repeats a default only when it is both.
+    // A parent that may not wrap the element counts only when its value equals the element's own default.
     if (got) return got.value === prop && (!got.orOwn || own);
     return own;
   };
@@ -1715,8 +1656,7 @@ export function defaultsFor(context, comp, info, element) {
 }
 
 /**
- * Whether one of the named parents of PASSED_DOWN (a Field, a Label) is around the element in its
- * file, or may wrap it at runtime from elsewhere.
+ * True when a parent named here is around the element, or may wrap it from another file.
  * @param {import("eslint").Rule.RuleContext} context
  * @param {import("./jsx.js").FileInfo} info
  * @param {any} element

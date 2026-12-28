@@ -1,6 +1,3 @@
-// accessible-name: IconButton, Spinner, Progress, SegmentedControl and the form fields need a name
-// for screen readers.
-
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { run } from "../helpers.js";

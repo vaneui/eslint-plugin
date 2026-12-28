@@ -1,6 +1,3 @@
-// The plugin as an Oxlint JS plugin: the same fixtures through oxlint give the same reports
-// as through ESLint, and `oxlint --fix` applies the same fixes.
-
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -11,11 +8,9 @@ import plugin from "../src/index.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const apps = path.join(root, "tests", "fixtures", "apps");
-// The package's JS entry, run with this Node: on Windows a `.cmd` shim cannot be started
-// without a shell.
+// The JS entry, because Windows cannot start a `.cmd` shim without a shell.
 const bin = path.join(root, "node_modules", "oxlint", "bin", "oxlint");
-// The config sits next to the fixtures and names the plugin by a relative path, which oxlint
-// resolves from the config file on every platform.
+// oxlint resolves the plugin's relative path from the config file.
 const config = path.join(root, "tests", "fixtures", `.oxlintrc-${process.pid}.json`);
 
 /**
@@ -30,8 +25,7 @@ function oxlint(...args) {
       encoding: "utf8",
     });
   } catch (e) {
-    // oxlint exits 1 when it reports an error, with the report on stdout. Anything else
-    // (oxlint missing, a crash) fails with what it printed.
+    // oxlint exits 1 when it reports an error, with the report on stdout.
     const err = /** @type {any} */ (e);
     if (!err.stdout) throw new Error(`oxlint did not run: ${err.stderr || err.message}`);
     out = err.stdout;

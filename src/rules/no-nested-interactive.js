@@ -10,9 +10,7 @@ const CONTROLS = new Set(["Input", "Textarea", "Select", "Checkbox", "Switch", "
 const isRouterLink = (opening, tag) => /^[A-Z]\w*Link$/.test(tag.split(".").pop() ?? "") && (has(opening, "href") || has(opening, "to"));
 
 /**
- * What the `as` prop (`tag`, its old name) makes of a component: "interactive" for `a`, `button` or
- * a component (a router link), "inert" for any other element name, and "unknown" when it is
- * computed. Without the prop, null.
+ * A component passed to `as` counts as interactive, because it is usually a router link.
  * @param {import("./util.js").FileInfo} info
  * @param {import("estree-jsx").JSXOpeningElement} opening
  * @returns {"interactive" | "inert" | "unknown" | null}

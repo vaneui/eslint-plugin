@@ -1,5 +1,4 @@
-// @vaneui/eslint-plugin: rules for code that uses @vaneui/ui. Works in ESLint 9+ (flat
-// config) and as an Oxlint JS plugin.
+// Rules for code that uses @vaneui/ui, for ESLint 9+ (flat config) and Oxlint.
 
 import fs from "node:fs";
 import accessibleName from "./rules/accessible-name.js";

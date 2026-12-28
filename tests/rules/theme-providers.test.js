@@ -1,9 +1,3 @@
-// no-default-prop and prefer-prop with ThemeProviders: a provider around the element in the same
-// file sets its defaults exactly; a provider that may wrap it elsewhere in the project (one that
-// renders children or other props, or one in a file that imports it) makes the settings it
-// changes uncertain; a provider the rules cannot read makes every default uncertain, unless
-// settings.vaneui.themeDefaults declares the app's defaults.
-
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { run } from "../helpers.js";
@@ -69,8 +63,7 @@ run("no-default-prop", "Button, Badge, Card, ThemeProvider", {
     // ...or one the rules cannot read.
     { code: "<Button sm>x</Button>", filename: inProject("runtime") },
     { code: "<Badge pill>x</Badge>", filename: inProject("runtime") },
-    // A provider that renders a component (or calls a function) of its own file may wrap the
-    // elements written there.
+    // A provider that renders a component of its own file may wrap the elements written there.
     `function Toolbar() { return <Button sm>x</Button>; }\nexport const Page = () => <ThemeProvider themeDefaults=${md}><Toolbar /></ThemeProvider>;`,
     `function rows() { return <Button sm>x</Button>; }\nexport const Page = () => <ThemeProvider themeDefaults=${md}>{rows()}</ThemeProvider>;`,
     `const Parts = { Bar: () => <Button sm>x</Button> };\nexport const Page = () => <ThemeProvider themeDefaults=${md}><Parts.Bar /></ThemeProvider>;`,
@@ -104,8 +97,7 @@ run("no-default-prop", "Button, Badge, Card, ThemeProvider", {
     // A themeOverride that returns the theme unchanged changes nothing.
     { code: "<><ThemeProvider themeOverride={(t) => t}>{children}</ThemeProvider><Badge secondary>x</Badge></>", output: "<><ThemeProvider themeOverride={(t) => t}>{children}</ThemeProvider><Badge>x</Badge></>", errors: 1 },
     { code: "function keep(theme) { return theme; }\n<><ThemeProvider themeOverride={keep}>{children}</ThemeProvider><Badge secondary>x</Badge></>", output: "function keep(theme) { return theme; }\n<><ThemeProvider themeOverride={keep}>{children}</ThemeProvider><Badge>x</Badge></>", errors: 1 },
-    // Other files: providers in tests, providers that wrap only their own file, and an override
-    // that changes nothing leave this file's defaults alone.
+    // None of these providers can reach the file.
     { code: "<Badge secondary>x</Badge>", output: "<Badge>x</Badge>", filename: path.join(fixtures, "scoped", "src", "page.tsx"), errors: 1 },
     // A flat value on a component with parts does nothing at runtime (button.main is the node).
     { code: "<><ThemeProvider themeDefaults={{ button: { md: true } }}>{children}</ThemeProvider><Button sm>x</Button></>", output: "<><ThemeProvider themeDefaults={{ button: { md: true } }}>{children}</ThemeProvider><Button>x</Button></>", errors: 1 },
@@ -115,8 +107,6 @@ run("no-default-prop", "Button, Badge, Card, ThemeProvider", {
     { code: "<Button sm>x</Button>", output: "<Button>x</Button>", filename: inProject("imported"), errors: 1 },
     // The spread in the imported value is read: it changes the Card's shadow, not its padding.
     { code: "<Card padding>x</Card>", output: "<Card>x</Card>", filename: inProject("imported"), errors: 1 },
-    // Declared defaults: a provider that says the same adds no doubt, and providers the rules
-    // cannot read are left to the declaration.
     { code: "<Button md>x</Button>", output: "<Button>x</Button>", filename: inProject("root-literal"), settings: { vaneui: { themeDefaults: { button: { main: { md: true } }, badge: { success: true } } } }, errors: 1 },
     { code: "<Button sm>x</Button>", output: "<Button>x</Button>", filename: inProject("runtime"), settings: { vaneui: { themeDefaults: {} } }, errors: 1 },
     { code: "<><ThemeProvider themeOverride={tweak}>{children}</ThemeProvider><Badge secondary>x</Badge></>", output: "<><ThemeProvider themeOverride={tweak}>{children}</ThemeProvider><Badge>x</Badge></>", settings: { vaneui: { themeDefaults: {} } }, errors: 1 },

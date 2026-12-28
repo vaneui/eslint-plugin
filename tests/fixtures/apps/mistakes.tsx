@@ -1,5 +1,4 @@
-// One mistake per element, each marked with the rule that must report it. The test reads the
-// "expect:" comments and compares them with what ESLint (and Oxlint) report.
+// The test compares the "expect:" comments with what ESLint and Oxlint report.
 import NextLink from "next/link";
 import { Button, Card, Col, Container, Field, IconButton, Input, Progress, Row, Spinner, Stack, Text, Title } from "@vaneui/ui";
 
