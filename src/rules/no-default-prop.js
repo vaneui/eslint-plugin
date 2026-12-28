@@ -3,9 +3,7 @@ import { attrName, attributes, componentOf, defaultsOf, docs, forElements, hasSp
 const CARD_PARTS = new Set(["CardHeader", "CardBody", "CardFooter"]);
 
 /**
- * Whether a Card's children may include CardHeader, CardBody or CardFooter. With a part inside,
- * an explicit padding keeps the Card's own inset (the Card drops it otherwise), so the prop is
- * not a repeat. A child the rule cannot see into (a variable, your own component) may be a part.
+ * With a part inside, explicit padding keeps the Card's inset, so the prop is not a repeat.
  * @param {any} element
  * @param {import("./util.js").FileInfo} info
  */

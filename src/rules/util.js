@@ -10,10 +10,7 @@ export { currentName } from "../model.js";
 export const docs = (rule) => `https://github.com/vaneui/eslint-plugin#${rule}`;
 
 /**
- * Whether a prop is a default of the element for certain: the library's default, with
- * `settings.vaneui.themeDefaults` and the ThemeProviders around it applied, and no other
- * ThemeProvider in the project changing it; or the value a parent such as a Field or a Label
- * hands to it. `from(prop)` names that parent.
+ * True only when no ThemeProvider or parent could change the default. `from(prop)` names the parent.
  * @param {import("eslint").Rule.RuleContext} context
  * @param {import("../model.js").ComponentModel} comp
  * @param {import("../jsx.js").FileInfo} info
@@ -23,8 +20,6 @@ export const docs = (rule) => `https://github.com/vaneui/eslint-plugin#${rule}`;
 export const defaultsOf = (context, comp, info, element) => defaultsFor(context, comp, info, element);
 
 /**
- * Whether a Field or a Label is around the element, or may wrap it from another component: it then
- * gets its label (and id) from there.
  * @param {import("eslint").Rule.RuleContext} context
  * @param {import("../jsx.js").FileInfo} info
  * @param {any} element

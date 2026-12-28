@@ -1,8 +1,3 @@
-// no-default-prop with parents that hand their size (or more) to the components inside them: a
-// Field or a Label to its form controls, a RadioGroup to its Radios, an AvatarGroup to its
-// Avatars, a SegmentedControl to its segments, an Accordion to its items. The child's own prop
-// wins, so a prop there that matches what it would get is the repeat.
-
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { run } from "../helpers.js";
@@ -78,8 +73,7 @@ run("no-default-prop", imports, {
     { code: '<><Field lg label="x"><Input /></Field><Input sm aria-label="y" /></>', output: '<><Field lg label="x"><Input /></Field><Input aria-label="y" /></>', errors: [{ messageId: "isDefault" }] },
     // A Field in another file reaches only the files that file imports.
     { code: '<Row><Input sm aria-label="s" /></Row>', output: '<Row><Input aria-label="s" /></Row>', filename: path.join(passers, "other.tsx"), errors: [{ messageId: "isDefault" }] },
-    // Labels anywhere (one sm by default, one with sm set) hand down sm, the Input's own size:
-    // the prop repeats it whether a Label wraps the Input or not.
+    // A Label hands down sm, the Input's own default, so the prop repeats it either way.
     { code: "<Row><Input sm /></Row>", output: "<Row><Input /></Row>", filename: path.join(global, "anywhere.tsx"), errors: [{ messageId: "isDefault", data: { prop: "sm", name: "Input" } }] },
     // A Field anywhere may wrap this Label and hand it sm, which the Label has anyway.
     { code: "<Label row>Agree <Checkbox sm /></Label>", output: "<Label row>Agree <Checkbox /></Label>", filename: path.join(global, "anywhere.tsx"), errors: [{ messageId: "fromParent", data: { prop: "sm", name: "Checkbox", parent: "Label" } }] },

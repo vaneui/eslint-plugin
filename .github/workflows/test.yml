@@ -42,8 +42,6 @@ jobs:
         if: matrix.eslint == '9'
         run: npm install --no-save eslint@9
 
-      # Type check of the JSDoc, the rules through RuleTester, the model against the installed
-      # @vaneui/ui, the bundled snapshot and an Oxlint run with the plugin.
       - name: Run Tests
         run: npm test
         env:

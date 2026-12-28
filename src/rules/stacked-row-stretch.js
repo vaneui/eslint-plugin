@@ -2,11 +2,9 @@ import { childElements, classTokens, componentOf, currentName, docs, forElements
 
 const STACK_PROPS = ["mobileStack", "tabletStack", "laptopStack", "desktopStack"];
 const ALIGN_PROPS = ["itemsStretch", "itemsStart", "itemsEnd", "itemsBaseline"];
-// Children that should fill the width once the row stacks. Those that are full width by default
-// (Field, Input, Select, Table, Alert...) already do, and the model says which.
+// Without the components that are full width by default (Field, Input, Table, Alert).
 const FILL = new Set(["Card", "Stack", "Col", "Section", "Grid2", "Grid3", "Grid4", "Grid5", "Grid6", "Field", "Input", "Textarea", "Select", "Table", "Alert"]);
-// The widths each *WFull prop covers: laptopWFull (desktopWFull, its old name) is full width below
-// 1280px, so also below 1024 and 768.
+// laptopWFull acts below 1280px, so it covers 1024 and 768 too.
 /** @type {Record<string, string[]>} */
 const COVERS = {
   mobileStack: ["mobileWFull", "tabletWFull", "laptopWFull", "desktopWFull"],

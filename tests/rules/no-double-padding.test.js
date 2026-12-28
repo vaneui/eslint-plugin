@@ -22,8 +22,7 @@ run("no-double-padding", "Card, CardHeader, CardBody, Stack, Col, Row, ModalBody
     "<Card><Row border><Stack>x</Stack></Row></Card>",
     "<Card><Col borderT><Stack>x</Stack></Col></Card>",
     "<Card><Col filled={active}><Stack>x</Stack></Col></Card>",
-    // An appearance on a layout box paints a tinted surface (outline is the default variant),
-    // and the Stack inside pads that surface.
+    // An appearance on a layout box tints it, and the Stack inside pads that surface.
     "<Stack><Container warning><Stack lg>x</Stack></Container></Stack>",
     "<Card><Col secondary><Stack>x</Stack></Col></Card>",
     "<Card><Row success outline><Stack>x</Stack></Row></Card>",

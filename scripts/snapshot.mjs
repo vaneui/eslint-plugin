@@ -1,10 +1,4 @@
-// Writes src/snapshot.json: the rule data read from the @vaneui/ui devDependency. The
-// rules use it when the linted project's own @vaneui/ui cannot be loaded.
-//
-//   npm run snapshot
-//
-// Run it after updating the @vaneui/ui devDependency; the test suite fails while the
-// snapshot is older than the installed release.
+// Writes src/snapshot.json, the rule data used when the linted project's own @vaneui/ui cannot be loaded.
 
 import fs from "node:fs";
 import { createRequire } from "node:module";

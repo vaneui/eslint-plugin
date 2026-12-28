@@ -9,10 +9,7 @@ const SELF_NAMED = new Set(["hidden", "submit", "button", "reset", "image"]);
 const LABEL_PROP = /^(?:label|legend|title|heading|caption)$/i;
 
 /**
- * Whether a form control may get a name from outside its own props: an id a <label htmlFor> can
- * point at; a <label>, a Field or a Label around it, here or around the component that renders it;
- * a component of yours around it that takes a label; or no element around it at all, when the
- * component that renders it is placed in a label elsewhere.
+ * True for an id, a label around it here or elsewhere, or no element around it at all.
  * @param {import("eslint").Rule.RuleContext} context
  * @param {import("./util.js").FileInfo} info
  * @param {any} element

@@ -1,7 +1,3 @@
-// The props @vaneui/ui renamed (`tag` to `as`, `startSection` to `prefix`, `desktopHide` to
-// `laptopHide`...): with a release that has the new names, a rule reads either name and suggests the
-// new one. With an older release (fixtures/older) it knows the old names only.
-
 import { olderFilename, run } from "../helpers.js";
 
 const NESTED = { messageId: "nested", data: { name: "Button", host: "Card", as: "as" } };

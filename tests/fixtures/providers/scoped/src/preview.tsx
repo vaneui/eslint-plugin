@@ -3,8 +3,7 @@ import { Badge, ThemeProvider } from "@vaneui/ui";
 
 const presets = [{ badge: { success: true } }, { badge: { danger: true } }];
 
-// A value the rules cannot read, but it wraps only this Badge (plain elements around it are not
-// components of other files).
+// The rules cannot read this value, but it wraps only this Badge.
 export function Preview() {
   const [i] = useState(0);
   return (

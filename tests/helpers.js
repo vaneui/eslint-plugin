@@ -1,5 +1,4 @@
-// Shared setup for the rule tests: ESLint's RuleTester on node:test, a TSX parser, and a file
-// name inside this package so the rules read the @vaneui/ui devDependency.
+// The file name is inside this package, so the rules read the @vaneui/ui devDependency.
 
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -26,7 +25,6 @@ export const tester = new RuleTester({
  */
 
 /**
- * Runs a rule over cases that must not report (`valid`) and cases that must (`invalid`).
  * Each case gets `import { <imports> } from "@vaneui/ui";` on its first line.
  * @param {string} name Rule name without the plugin prefix.
  * @param {string} imports

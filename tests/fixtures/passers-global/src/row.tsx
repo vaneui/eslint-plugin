@@ -1,5 +1,4 @@
-// A Label that wraps whatever it is given, so it may wrap any field of the project, and hands
-// its size (sm) to it.
+// It renders whatever it is given, so it may wrap any field of the project.
 import type { ReactNode } from "react";
 import { Field, Label } from "@vaneui/ui";
 

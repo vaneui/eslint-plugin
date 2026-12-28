@@ -9,8 +9,9 @@
 Node 24 (`.nvmrc`).
 
 ```bash
-npm test               # tsc -p . (JSDoc types, strict) + node --test: every rule through RuleTester, the message catalog, whole files through ESLint and Oxlint, the data model, the configs and README
+npm test               # tsc -p . (JSDoc types, strict) + check:comments + node --test: every rule through RuleTester, the message catalog, whole files through ESLint and Oxlint, the data model, the configs and README
 npm run snapshot       # rewrite src/snapshot.json from the @vaneui/ui devDependency
+npm run check:comments # fails on a comment longer than one line of 120 characters
 npm run check:package  # publint --strict
 ```
 
@@ -38,6 +39,7 @@ tests/
 
 ## Rules for this repo
 
+- **Comments are one line.** A comment has at most 120 characters and says only why, when the code cannot. Make the code clear first: a better name, a small function. No history, no measurements, no retelling of the code; those go in the commit message. A JSDoc has one line for its text and one per tag. `npm run check:comments` (part of `npm test`) fails on a longer one.
 - **No build step.** The package ships `src` as plain ESM `.js`. Type it with JSDoc; `tsconfig.json` checks it with `strict` on.
 - **The library is the source of truth.** Rule data (defaults, categories, the class each prop emits) comes from `@vaneui/ui`'s `defaultTheme` and `ComponentKeys`, never from a hand-written list. A rule may keep a small list only for behaviour the theme does not describe (which components are interactive or padded surfaces). When the theme gains something the model misreads, fix `model.js`, not the rule.
 - **Snapshot in step with the devDependency.** After updating `@vaneui/ui` in `devDependencies`, run `npm run snapshot`; `tests/model.test.js` fails while the snapshot is older.

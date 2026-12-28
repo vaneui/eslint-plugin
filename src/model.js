@@ -1,7 +1,4 @@
-// What the rules know about @vaneui/ui: each component's defaults, which category each of
-// its boolean props belongs to, and which Tailwind class each prop emits. Read from the
-// copy of @vaneui/ui the linted file resolves, so the rules match the version installed;
-// a snapshot of the release this package was built with is the fallback.
+// Rule data read from the @vaneui/ui the linted file resolves, else from the bundled snapshot.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -16,8 +13,7 @@ import { createRequire } from "node:module";
  * @property {boolean} sizesText Its size prop sets its font size (with padding, gap and radius).
  * @property {Set<string>} builtIn Classes it always renders, whatever its props.
  * @property {boolean} surface An appearance paints its background, not only its text.
- * @property {Map<string, string>} renamed The library's renamed props, old name -> new name. Both are
- *   in `categories` and do the same; `defaults` and `classes` hold the new name only.
+ * @property {Map<string, string>} renamed Old prop name -> new name. `defaults` and `classes` hold the new name only.
  */
 
 /**
@@ -26,8 +22,7 @@ import { createRequire } from "node:module";
  * @property {"installed" | "snapshot"} source
  * @property {Map<string, ComponentModel>} components Keyed by the exported component name.
  * @property {Record<string, readonly string[]>} keys `ComponentKeys`: each category's props in the library's order.
- * @property {boolean} newNames The library knows the new prop names: `as` next to `tag`, `prefix` and
- *   `suffix` next to `startSection` and `endSection`, and those of `DeprecatedKeys`.
+ * @property {boolean} newNames The library knows the new prop names, such as `as` next to `tag`.
  */
 
 /**
@@ -35,23 +30,19 @@ import { createRequire } from "node:module";
  * @property {string} theme
  * @property {string[]} defaults
  * @property {string[]} categories The component's categories; their props are in `keys`.
- * @property {string[]} [noClass] Props of those categories that do not emit their class from
- *   `classes` on this component.
+ * @property {string[]} [noClass] Props of those categories that do not emit their class from `classes` here.
  * @property {true} [text] Its size prop sets its font size: it renders a `--fs` font-size class.
  * @property {true} [surface] An appearance paints its background: it renders a `bg-` class.
- * @property {string[]} [builtIn] Plain classes it renders with every prop off and that no single
- *   prop removes.
+ * @property {string[]} [builtIn] Plain classes it renders with every prop off and that no single prop removes.
  */
 
 /**
  * @typedef {object} Snapshot
  * @property {string} version
  * @property {Record<string, readonly string[]>} keys
- * @property {Record<string, string>} classes Tailwind class -> the prop that emits it (the same
- *   on every component that emits it).
+ * @property {Record<string, string>} classes Tailwind class -> the prop that emits it, on every component.
  * @property {Record<string, SnapshotComponent>} components
- * @property {Record<string, string>} [renamed] `DeprecatedKeys`: old prop name -> new name. Missing for
- *   a library from before the new names.
+ * @property {Record<string, string>} [renamed] Old prop name -> new name. Missing for an older library.
  */
 
 /**
@@ -59,15 +50,10 @@ import { createRequire } from "node:module";
  * @typedef {{ defaults: Record<string, unknown>, categories: readonly string[], getClasses: (props: Record<string, boolean>) => string[] }} ThemeNode
  */
 
-/**
- * Categories whose props add up instead of replacing each other: `borderT borderB` draws
- * both sides and `marginT marginB` sets both margins. Only their reset (`noBorder`,
- * `noMargin`) conflicts with the others. Mirrors MULTI_VALUE_CATEGORIES in the library.
- */
+/** Categories whose props add up, as `borderT borderB` does. Mirrors MULTI_VALUE_CATEGORIES in the library. */
 export const MULTI_VALUE_CATEGORIES = new Set(["border", "margin"]);
 
-// Props whose class is not all they do: a size also scales padding, gap and radius, and
-// skeleton and autosize set attributes or drop other classes. A class never stands in for them.
+// These props do more than add a class (a size also scales padding), so no class stands in for them.
 const NO_CLASS_MAP = new Set(["size", "skeleton", "autosize"]);
 
 // Table parts are exported without their parent's name.
@@ -86,8 +72,7 @@ const lowerFirst = (s) => s[0].toLowerCase() + s.slice(1);
 const isNode = (x) => typeof x === "object" && x !== null && typeof /** @type {any} */ (x).getClasses === "function";
 
 /**
- * The theme node behind an exported component: `Button` is `button.main`, `CardHeader`
- * is `card.header`, `ModalCloseButton` is `modal.closeButton`, `Td` is `table.td`.
+ * `Button` is `button.main`, `CardHeader` is `card.header`, `Td` is `table.td`.
  * @param {Record<string, any>} theme `defaultTheme`
  * @param {string} name
  * @returns {{ path: string, node: ThemeNode } | undefined}
@@ -111,16 +96,14 @@ export function resolveThemeNode(theme, name) {
   return undefined;
 }
 
-// A class a user could write in className: no arbitrary value, no CSS variable, no variant
-// other than the library's breakpoints, and not one of the library's own marker classes.
+// No arbitrary value, CSS variable or marker class, and no variant but the library's breakpoints.
 const PLAIN_CLASS = /^(?:(?:max-)?(?:mobile|tablet|desktop):)?-?[a-z][a-z0-9]*(?:-[a-z0-9.]+)*(?:\/\d+)?$/;
 
 /** @param {string} cls */
 const isPlain = (cls) => PLAIN_CLASS.test(cls) && !cls.startsWith("vane-");
 
 /**
- * The classes of a theme node for some props, one per entry: the library returns some groups as
- * one space-separated string (`"truncate text-nowrap"`).
+ * Splits entries: the library returns some groups as one string (`"truncate text-nowrap"`).
  * @param {ThemeNode} node
  * @param {Record<string, boolean>} props
  */
@@ -130,11 +113,7 @@ const tokensOf = (node, props) => node.getClasses(props).flatMap((entry) => entr
 const camel = (cls) => cls.replace(/[-:]([a-z0-9])/g, (_, c) => c.toUpperCase());
 
 /**
- * The Tailwind class a prop adds: what `getClasses` returns with the prop on and not with it
- * off. When the prop adds several, the one its name mirrors (`truncate`, `w-screen` for
- * `wScreen`, `transition`): the library names a prop after its class. A prop that adds only
- * CSS-variable classes, or several of which none matches its name, has no class a user would
- * write, so it is left out.
+ * The class `getClasses` returns only with the prop on. Undefined when none is one a user would write.
  * @param {ThemeNode} node
  * @param {string} prop
  * @returns {string | undefined}
@@ -152,8 +131,7 @@ function classOfProp(node, prop) {
 }
 
 /**
- * Plain classes a theme node renders whatever its props: present with every prop of its
- * categories off, and still present when any one of them is turned on.
+ * Classes that are there with every prop off, and stay when any one is turned on.
  * @param {ThemeNode} node
  * @param {string[]} props
  * @returns {string[]}
@@ -174,11 +152,7 @@ function builtInClasses(node, props) {
   }
 }
 
-/**
- * Whether a theme node sets its font size from the size prop: its classes with its defaults
- * include a `text-(length:--fs...)` class.
- * @param {ThemeNode} node
- */
+/** @param {ThemeNode} node */
 function sizesText(node) {
   try {
     /** @type {Record<string, boolean>} */
@@ -191,8 +165,6 @@ function sizesText(node) {
 }
 
 /**
- * Whether an appearance paints the node's background, not only its text: its classes with its
- * defaults and an appearance include a `bg-` class.
  * @param {ThemeNode} node
  * @param {readonly string[]} appearances
  */
@@ -305,8 +277,7 @@ const byPackage = new Map();
 const packageOfDir = new Map();
 
 /**
- * The model for a linted file: read from the copy of the library that file resolves, once per
- * installed copy, else the bundled snapshot.
+ * Read once per installed copy of the library, else from the bundled snapshot.
  * @param {string} filename Absolute path of the linted file (or a directory to resolve from).
  * @returns {Model}
  */
@@ -347,8 +318,7 @@ export function modelFor(filename) {
 export const currentName = (comp, prop) => comp.renamed.get(prop) ?? prop;
 
 /**
- * The props of a `themeDefaults` node under their current names. As in the library, the new name of
- * a renamed prop wins over the old one.
+ * The new name of a renamed prop wins over the old one, as in the library.
  * @template V
  * @param {ComponentModel} comp
  * @param {Iterable<[string, V]>} entries
@@ -360,17 +330,13 @@ export function currentProps(comp, entries) {
 }
 
 /**
- * Applies the app's ThemeProvider `themeDefaults` (from `settings.vaneui.themeDefaults`)
- * to a component's defaults: a prop set to true replaces the default of its category,
- * a prop set to false is no longer a default.
+ * A prop set to true replaces the default of its category; one set to false is no longer a default.
  * @param {ComponentModel} comp
  * @param {unknown} themeDefaults
  * @returns {Set<string>}
  */
 export function defaultsWith(comp, themeDefaults) {
   if (!themeDefaults || typeof themeDefaults !== "object") return comp.defaults;
-  // Same paths as ThemeProvider: `badge` for a flat theme, `button.main` or `card.header`
-  // for a part of a compound one.
   /** @type {any} */
   let node = themeDefaults;
   for (const part of comp.theme.split(".")) node = node?.[part];

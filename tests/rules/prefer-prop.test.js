@@ -1,6 +1,3 @@
-// prefer-prop: a Tailwind class in className that a VaneUI prop emits on that component, or one
-// the component always adds.
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { onFieldWrapper } from "../../src/rules/prefer-prop.js";
@@ -28,12 +25,10 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     "<Row className>x</Row>",
     // The prop's class written with a different value: w-64 is not wFull.
     '<Button className="w-64">x</Button>',
-    // A class paired with a variant of the same setting stays with it: the prop would read like
-    // the HTML hidden attribute next to "dark:block".
+    // In "hidden dark:block" the plain class belongs to the variant next to it.
     '<Img src="a.png" alt="" className="hidden dark:block" />',
     '<Row className="flex md:hidden">x</Row>',
-    // A Select, or an Input with a section, puts className on a wrapper around the field, and
-    // minW0 is not a prop of the field.
+    // className goes to the wrapper around the field, where minW0 does not.
     '<Input suffix="kg" className="min-w-0" />',
     // The field's default width is the field's, not the wrapper's.
     '<Select className="w-full"><option>a</option></Select>',
@@ -62,8 +57,7 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     // Props the wrapper takes (width, shrink, hide and show) still convert on a wrapped field.
     { code: '<Select className="shrink-0"><option>a</option></Select>', output: "<Select noShrink><option>a</option></Select>", errors: [{ messageId: "useProp" }] },
     { code: '<Input prefix="https://" className="w-fit" />', output: '<Input prefix="https://" wFit />', errors: [{ messageId: "useProp" }] },
-    // The flex props go to the wrapper too (from @vaneui/ui 1.11.0), and so do the alignSelf
-    // props (from 1.12.1): a class and the prop land on the same box.
+    // The flex props reach the wrapper from @vaneui/ui 1.11.0, the alignSelf props from 1.12.1.
     { code: '<Input prefix={<Search />} className="flex-1" />', output: "<Input prefix={<Search />} flex1 />", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Input" } }] },
     { code: '<Select className="flex-1"><option>a</option></Select>', output: "<Select flex1><option>a</option></Select>", errors: [{ messageId: "useProp", data: { cls: "flex-1", prop: "flex1", name: "Select" } }] },
     { code: '<Input {...field} className="flex-none" />', output: "<Input {...field} flexNone />", errors: [{ messageId: "useProp" }] },
@@ -85,8 +79,7 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
     { code: '<Grid3 className="max-mobile:grid-cols-1 gap-x-8">x</Grid3>', output: '<Grid3 className="gap-x-8">x</Grid3>', errors: [{ messageId: "builtIn" }] },
     { code: '<PageTitle className="text-balance italic">x</PageTitle>', output: "<PageTitle italic>x</PageTitle>", errors: [{ messageId: "builtIn" }, { messageId: "useProp" }] },
     { code: '<Title className={cn("text-balance", big && "w-64")}>x</Title>', output: null, errors: [{ messageId: "builtIn" }] },
-    // The important mark does not hide a class, but the class stays: the mark may guard against
-    // something else.
+    // No fix: the important mark may guard against something else.
     { code: '<Img className="!rounded-none">x</Img>', output: null, errors: [{ messageId: "useProp", data: { cls: "!rounded-none", prop: "sharp", name: "Img" } }] },
     { code: '<PageTitle className="!text-balance italic">x</PageTitle>', output: '<PageTitle italic className="!text-balance">x</PageTitle>', errors: [{ messageId: "builtIn" }, { messageId: "useProp" }] },
     // The class repeats a default: removed, and no prop is added.
@@ -111,8 +104,6 @@ run("prefer-prop", "Card, Col, Row, Img, Code, Badge, Text, Button, Stack, Input
   ],
 });
 
-// The flex props went to the field inside before @vaneui/ui 1.11.0, so a class on the wrapper of
-// an older Select or sectioned Input is not the same as the prop there.
 test("flex props count as wrapper props from @vaneui/ui 1.11.0", () => {
   assert.equal(onFieldWrapper("flex1", "1.10.2"), false);
   assert.equal(onFieldWrapper("flexNone", "1.0.0"), false);

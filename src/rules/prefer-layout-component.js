@@ -1,8 +1,7 @@
 import { classTokens, docs, elementProp, forElements } from "./util.js";
 
 const LAYOUT_TAGS = new Set(["div", "section", "main", "header", "footer", "nav", "aside", "article", "ul", "ol", "form"]);
-// Equal columns that Grid2 to Grid6 express. A grid with a custom template, rows, or no columns at
-// all (layers stacked in one cell, centering) is left alone.
+// Grids with a custom template or rows are left alone.
 const EQUAL_COLUMNS = /^grid-cols-([2-6])$/;
 const CUSTOM_GRID = /(?:^|:)grid-(?:rows-|cols-(?![1-6]$))/;
 

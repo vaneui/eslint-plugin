@@ -1,8 +1,6 @@
 import { Badge, Button, Row } from "@vaneui/ui";
 
-// demo.tsx renders this page inside a provider that makes Buttons md, so sm may undo it. The
-// other providers of the project never wrap it: preview.tsx wraps only its own elements, a test
-// renders it on its own, and root.tsx's themeOverride returns the theme unchanged.
+// Only demo.tsx wraps this page, in a provider that makes Buttons md, so sm may undo it.
 export function Page() {
   return (
     <Row>

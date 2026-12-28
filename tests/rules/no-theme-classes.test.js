@@ -1,6 +1,3 @@
-// no-theme-classes: Tailwind colors, font sizes, gap, padding, corners and borders on a VaneUI
-// component whose props set them.
-
 import { run } from "../helpers.js";
 
 run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Skeleton, Alert, Tooltip, Container, PageTitle, Breadcrumb", {
@@ -23,8 +20,7 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
     '<Overlay open className="bg-red-500/40" />',
     '<Overlay open className="bg-gradient-to-br from-black/80 to-transparent" />',
     '<Skeleton className="bg-gray-200" />',
-    // The size of a layout box sets its gap and padding, not its text: the class is the way to
-    // size the text inside.
+    // The size of a layout box sets its gap and padding, not its text.
     '<Row className="text-sm">x</Row>',
     '<Col className="text-lg">x</Col>',
     '<Card className="text-sm">x</Card>',
@@ -39,8 +35,7 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
     '<Card className="border-2">x</Card>',
     // Components without shape or border props.
     '<Overlay open className="rounded-lg border" />',
-    // A color that follows a parent or sibling (group-hover, peer-checked), or styles the
-    // children: no prop can say that.
+    // No prop follows a parent or a sibling, or styles the children.
     '<Text className="group-hover:text-(--color-text-accent)">x</Text>',
     '<Card className="group-hover/card:bg-blue-50">x</Card>',
     '<Text className="peer-checked:text-blue-600">x</Text>',
@@ -56,8 +51,7 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
     // A filled color on a component that cannot be filled.
     '<Breadcrumb className="bg-(--color-bg-filled-primary)">x</Breadcrumb>',
     '<Row className="ring-2 ring-(--color-border-accent)">x</Row>',
-    // A border color in a library variable: the only prop for it (the appearance) also changes
-    // the text and background.
+    // The appearance prop would also change the text and the background.
     '<Card className="border-(--color-border-primary)">x</Card>',
     '<Row border className="border-(--color-border-tertiary)">x</Row>',
     // A state of the component no prop sets.
@@ -88,8 +82,6 @@ run("no-theme-classes", "Button, Col, Text, Row, Card, Badge, Stack, Overlay, Sk
       ],
     },
     { code: '<Col className="p-0.5">x</Col>', errors: [{ messageId: "addPadding" }] },
-    // The library's color of an appearance written by hand: the appearance prop sets it with the
-    // matching text, border and hover colors.
     { code: '<Text className="text-(--color-text-tertiary)">x</Text>', errors: [{ messageId: "themeColor", data: { cls: "text-(--color-text-tertiary)", name: "Text", props: "tertiary" } }] },
     { code: '<Row className="bg-[var(--color-bg-filled-danger)]">x</Row>', errors: [{ messageId: "themeColor", data: { cls: "bg-[var(--color-bg-filled-danger)]", name: "Row", props: "danger filled" } }] },
     { code: '<Row className="border bg-(--color-bg-tertiary) border-(--color-border-tertiary)">x</Row>', errors: [{ messageId: "border" }, { messageId: "themeColor" }] },

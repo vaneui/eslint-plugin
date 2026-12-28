@@ -45,7 +45,8 @@
   "scripts": {
     "snapshot": "node scripts/snapshot.mjs",
     "type-check": "tsc -p .",
-    "test": "npm run type-check && node --test \"tests/**/*.test.js\"",
+    "check:comments": "node --test scripts/check-comments.test.mjs && node scripts/check-comments.mjs",
+    "test": "npm run type-check && npm run check:comments && node --test \"tests/**/*.test.js\"",
     "check:package": "publint --strict"
   },
   "peerDependencies": {

@@ -1,5 +1,4 @@
-// Every message a rule can show, exactly as users read it. Each one says what is wrong, why it
-// matters and what to write instead. A new messageId fails the coverage test until it is here.
+// A new messageId fails the coverage test until it is here.
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
